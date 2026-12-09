@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="钵钵鸡头像：坐在红油陶碗里的小鸡">
+  <defs>
+    <radialGradient id="bg" cx="34%" cy="24%" r="88%">
+      <stop offset="0%" stop-color="#FFFAF0"/>
+      <stop offset="55%" stop-color="#FFE6C4"/>
+      <stop offset="100%" stop-color="#FFC98F"/>
+    </radialGradient>
+    <linearGradient id="chick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE477"/>
+      <stop offset="100%" stop-color="#FFBE24"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBC532"/>
+      <stop offset="100%" stop-color="#EFA616"/>
+    </linearGradient>
+    <linearGradient id="oil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4613F"/>
+      <stop offset="100%" stop-color="#BE2A22"/>
+    </linearGradient>
+    <linearGradient id="chili" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF8570"/>
+      <stop offset="50%" stop-color="#EA473F"/>
+      <stop offset="100%" stop-color="#C0211F"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E9DECC"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="256" cy="256" r="256"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <circle cx="256" cy="256" r="256" fill="url(#bg)"/>
+    <circle cx="92" cy="108" r="36" fill="#FFFFFF" opacity=".32"/>
+    <circle cx="424" cy="146" r="22" fill="#FFFFFF" opacity=".28"/>
+    <circle cx="126" cy="330" r="15" fill="#FFFFFF" opacity=".22"/>
+    <circle cx="396" cy="296" r="26" fill="#FFFFFF" opacity=".2"/>
+
+    <!-- 背景串串 -->
+    <g stroke="#C08A57" stroke-width="7" stroke-linecap="round">
+      <line x1="152" y1="432" x2="106" y2="262"/>
+      <line x1="360" y1="432" x2="406" y2="262"/>
+    </g>
+    <g>
+      <circle cx="109" cy="272" r="14" fill="#E8593F"/>
+      <circle cx="118" cy="306" r="14" fill="#F6A23C"/>
+      <circle cx="128" cy="340" r="14" fill="#E8593F"/>
+      <circle cx="403" cy="272" r="14" fill="#F6A23C"/>
+      <circle cx="394" cy="306" r="14" fill="#E8593F"/>
+      <circle cx="384" cy="340" r="14" fill="#F6A23C"/>
+    </g>
+
+    <!-- 碗体 -->
+    <path d="M88 382 C88 458 160 498 256 498 C352 498 424 458 424 382 Z" fill="url(#bowl)"/>
+    <ellipse cx="256" cy="382" rx="168" ry="40" fill="#FBF6EE"/>
+
+    <!-- 红油汤底 -->
+    <ellipse cx="256" cy="382" rx="156" ry="33" fill="url(#oil)"/>
+
+    <!-- 碗里的小鸡 -->
+    <ellipse cx="256" cy="428" rx="88" ry="14" fill="#8E1F19" opacity=".25"/>
+    <path d="M256 198 C318 198 368 248 368 308 C368 372 318 416 256 416 C194 416 144 372 144 308 C144 248 194 198 256 198 Z" fill="url(#chick)"/>
+    <ellipse cx="158" cy="320" rx="23" ry="31" fill="url(#wing)" transform="rotate(-16 158 320)"/>
+    <ellipse cx="354" cy="320" rx="23" ry="31" fill="url(#wing)" transform="rotate(16 354 320)"/>
+    <ellipse cx="198" cy="332" rx="17" ry="10" fill="#FF8A7A" opacity=".5"/>
+    <ellipse cx="314" cy="332" rx="17" ry="10" fill="#FF8A7A" opacity=".5"/>
+    <circle cx="223" cy="300" r="15" fill="#2B2118"/>
+    <circle cx="289" cy="300" r="15" fill="#2B2118"/>
+    <circle cx="218" cy="294" r="5" fill="#FFFFFF" opacity=".95"/>
+    <circle cx="284" cy="294" r="5" fill="#FFFFFF" opacity=".95"/>
+    <path d="M238 326 Q256 321 274 326 Q265 344 256 350 Q247 344 238 326 Z" fill="#FF9F1C"/>
+
+    <!-- 辣椒小帽 -->
+    <g transform="translate(8,7) rotate(4 280 190)">
+    <path d="M316 158 C330 147 340 143 349 144" fill="none" stroke="#4EA351" stroke-width="9" stroke-linecap="round"/>
+    <path d="M224 206 C238 176 270 152 300 152 C322 152 332 170 324 188 C314 208 286 220 258 220 C240 220 228 216 224 206 Z" fill="url(#chili)"/>
+    <path d="M252 176 C266 164 286 160 298 163" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+    </g>
+
+    <!-- 碗前壁，压住小鸡下缘 -->
+    <path d="M88 382 A168 40 0 0 0 424 382 C424 458 352 498 256 498 C160 498 88 458 88 382 Z" fill="url(#bowl)"/>
+    <path d="M88 382 A168 40 0 0 0 424 382" fill="none" stroke="#E0D3BE" stroke-width="5"/>
+    <path d="M120 416 C142 452 194 470 256 470 C318 470 370 452 392 416" fill="none" stroke="#E0D3BE" stroke-width="6" opacity=".5"/>
+
+    <!-- 油面细节：辣椒段与芝麻 -->
+    <g>
+      <ellipse cx="120" cy="368" rx="10" ry="7" fill="#E8593F" transform="rotate(-18 120 368)"/>
+      <ellipse cx="392" cy="368" rx="10" ry="7" fill="#E8593F" transform="rotate(18 392 368)"/>
+      <ellipse cx="132" cy="386" rx="8" ry="5" fill="#F6A23C" transform="rotate(10 132 386)"/>
+      <ellipse cx="380" cy="386" rx="8" ry="5" fill="#F6A23C" transform="rotate(-10 380 386)"/>
+    </g>
+    <g fill="#FFF6E2">
+      <ellipse cx="108" cy="376" rx="5" ry="3" transform="rotate(-20 108 376)"/>
+      <ellipse cx="404" cy="378" rx="5" ry="3" transform="rotate(15 404 378)"/>
+      <ellipse cx="146" cy="366" rx="4" ry="2.5" transform="rotate(-10 146 366)"/>
+      <ellipse cx="366" cy="366" rx="4" ry="2.5" transform="rotate(25 366 366)"/>
+    </g>
+  </g>
+</svg>
