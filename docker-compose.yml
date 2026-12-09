@@ -1,0 +1,26 @@
+services:
+  web:
+    build: .
+    container_name: data-process-web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_NAME=data-process-platform
+      - UPLOAD_DIR=/app/uploads
+      - OUTPUT_DIR=/app/outputs
+      - CONFIG_FILE=/app/config/processing.yaml
+      - MAX_UPLOAD_MB=50
+    volumes:
+      - uploads_data:/app/uploads
+      - outputs_data:/app/outputs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  uploads_data:
+  outputs_data:

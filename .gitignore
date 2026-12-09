@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# 运行产物（不纳入版本管理）
+uploads/
+outputs/
+*.log
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# 系统文件
+.DS_Store
+Thumbs.db

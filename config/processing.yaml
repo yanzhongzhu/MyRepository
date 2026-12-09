@@ -1,0 +1,12 @@
+# 处理参数配置中心：新增/修改处理参数无需改代码，改这里后重启服务即生效。
+# 目录说明：
+#   processors.<名称>.params  -> 传给对应处理器的参数
+# 示例处理器 csv_summary：读取 CSV，按 delimiter 解析，对 summary_columns 里的列做统计。
+processors:
+  csv_summary:
+    params:
+      delimiter: ","
+      encoding: "utf-8"
+      summary_columns:
+        - "amount"
+        - "quantity"

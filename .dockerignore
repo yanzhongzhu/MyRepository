@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+.git/
+.gitignore
+.env
+uploads/
+outputs/
+tests/
