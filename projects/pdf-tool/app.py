@@ -175,11 +175,11 @@ def process_pdfs(pdf_paths, out_xlsx):
                         ):
                             worksheet.cell(row1, col).value = safe_cell(val)
 
-            # 删除表头重复行
+            # 删除所有重复的表头行（每页都有一行"行号"表头，必须全部删掉）
+            # 严格对齐源码：不加 break，边遍历边删
             for row in worksheet.iter_rows():
                 if len(row) > 8 and row[8].value == "行号":
                     worksheet.delete_rows(idx=row[8].row)
-                    break
 
             # 删除不需要的列（从后往前）
             for idx in (20, 17, 13, 12, 10):
@@ -209,15 +209,15 @@ def process_pdfs(pdf_paths, out_xlsx):
 
             workbook.save(out_xlsx)
 
-        # 数据清洗：去掉引号、换行、方括号（等价于原脚本的 pandas replace）
-        wb2 = openpyxl.load_workbook(out_xlsx)
-        ws2 = wb2.active
-        clean_re = re.compile(r"['\n\[\]]")
-        for row in ws2.iter_rows():
-            for cell in row:
-                if isinstance(cell.value, str):
-                    cell.value = clean_re.sub("", cell.value)
-        wb2.save(out_xlsx)
+        # 数据清洗：严格照搬源码，用 pandas 重读重写
+        # 这一步既去掉引号/换行/方括号，也把 "1"/"392.00" 这类文本还原成真正的数字
+        import pandas as pd
+        df = pd.DataFrame(pd.read_excel(out_xlsx))
+        df1 = df.replace("'", "", regex=True)
+        df1 = df1.replace("\n", "", regex=True)
+        df1 = df1.replace("\\[", "", regex=True)
+        df1 = df1.replace("\\]", "", regex=True)
+        df1.to_excel(out_xlsx, index=False)
     finally:
         if os.path.exists(merged_pdf):
             os.remove(merged_pdf)
