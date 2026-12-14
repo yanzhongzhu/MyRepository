@@ -1,8 +1,11 @@
-name: Deploy to Server
+name: Deploy Projects to Server
 
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'projects/**'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 jobs:
@@ -13,7 +16,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Backup current files on server
+      - name: Prepare directories on server
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -21,23 +24,23 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
-            cd /opt/langjiu-boxing/me
-            TS=$(date +%Y%m%d%H%M%S)
-            [ -f index.html ] && cp index.html "index.html.bak.$TS"
-            [ -f avatar.svg ] && cp avatar.svg "avatar.svg.bak.$TS"
-            echo "Backup done at $TS"
+            mkdir -p /opt/web-repo /opt/web-repo-staging
+            rm -rf /opt/web-repo-staging/*
+            echo "=== server ready ==="
+            ls -la /opt/web-repo
 
-      - name: Upload files to server
+      - name: Upload all projects to staging
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
-          source: "index.html,avatar.svg"
-          target: "/opt/langjiu-boxing/me"
+          source: "projects/*"
+          target: "/opt/web-repo-staging"
+          strip_components: 1
 
-      - name: Verify deployment
+      - name: Publish projects and configure nginx
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -45,7 +48,44 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
-            echo "=== deployed files ==="
-            ls -la /opt/langjiu-boxing/me
-            echo "=== HTTP check ==="
-            curl -s -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:8080/me/
+            set -e
+            STAGING=/opt/web-repo-staging
+            DEST=/opt/web-repo
+            GW=/etc/nginx/conf.d/gateway.conf
+
+            echo "=== publishing projects ==="
+            for d in "$STAGING"/*/; do
+              [ -d "$d" ] || continue
+              name=$(basename "$d")
+              rm -rf "$DEST/$name"
+              mkdir -p "$DEST/$name"
+              cp -r "$d"* "$DEST/$name/"
+              echo "  published: $name"
+            done
+            rm -rf "$STAGING"
+
+            echo "=== configuring nginx locations (8080 gateway) ==="
+            if [ -f "$GW" ]; then
+              for d in "$DEST"/*/; do
+                [ -d "$d" ] || continue
+                name=$(basename "$d")
+                if ! grep -q "location /$name/" "$GW"; then
+                  sed -i "/# ---- 新项目 location 在这里添加 ----/a\    location /$name/ {\n        alias $DEST/$name/;\n        index index.html;\n        try_files \$uri \$uri/ =404;\n    }" "$GW"
+                  echo "  added location: /$name/"
+                fi
+              done
+              if nginx -t 2>/dev/null; then
+                systemctl reload nginx && echo "  nginx reloaded"
+              else
+                echo "  nginx config test failed, NOT reloading"
+              fi
+            else
+              echo "  gateway.conf not found, skip nginx config"
+            fi
+
+            echo "=== verify ==="
+            for d in "$DEST"/*/; do
+              name=$(basename "$d")
+              code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/$name/)
+              echo "  /$name/ -> HTTP $code"
+            done

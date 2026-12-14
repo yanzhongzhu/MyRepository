@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作平台 · 钵钵鸡</title>
+<meta name="description" content="钵钵鸡的工作平台 —— 所有项目的统一入口与管理台">
+<style>
+  :root{
+    --bg:#f7f8fc; --card:#fff; --ink:#1f2430; --muted:#6b7280; --line:#e8eaf0;
+    --accent:#e8593f; --accent2:#f6a23c;
+    --grad:linear-gradient(135deg,#e8593f 0%,#f6a23c 100%);
+    --shadow:0 10px 30px rgba(31,36,48,.07);
+    --shadow-h:0 18px 46px rgba(31,36,48,.13);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{text-decoration:none;color:inherit}
+  button,input,select,textarea{font-family:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ---------- Nav ---------- */
+  nav{position:sticky;top:0;z-index:60;backdrop-filter:blur(14px);background:rgba(255,255,255,.88);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:18px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
+  .brand .logo{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 6px 16px rgba(232,89,63,.35)}
+  .brand span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav-spacer{flex:1}
+  .search{position:relative;flex:0 1 320px}
+  .search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;outline:none;transition:.2s}
+  .search input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(232,89,63,.12)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:var(--muted)}
+  .btn{padding:10px 18px;border:none;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(232,89,63,.3)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(232,89,63,.42)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn svg{width:16px;height:16px;fill:currentColor}
+  .icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s;color:var(--muted)}
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .icon-btn svg{width:17px;height:17px;fill:currentColor}
+  @media(max-width:820px){.search{display:none}}
+
+  /* ---------- Hero ---------- */
+  header{background:var(--grad);color:#fff;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.2),transparent 42%),radial-gradient(circle at 12% 88%,rgba(255,255,255,.13),transparent 40%)}
+  header .wrap{position:relative;z-index:2;padding:52px 24px 46px;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+  .hero h1{font-size:36px;line-height:1.2;margin-bottom:8px}
+  .hero .hi{font-size:15px;opacity:.9;font-weight:600;margin-bottom:6px}
+  .hero p{opacity:.92;font-size:15px;max-width:520px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap}
+  .stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:16px 22px;min-width:112px;text-align:center;backdrop-filter:blur(6px)}
+  .stat b{display:block;font-size:30px;line-height:1.1}
+  .stat span{font-size:12px;opacity:.9}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{padding-top:34px}
+  .tool-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .tool-row h2{font-size:22px;display:flex;align-items:center;gap:10px}
+  .tool-row h2::before{content:"";width:6px;height:22px;border-radius:4px;background:var(--grad)}
+  .chips{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:26px}
+  .chip{padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;color:var(--muted)}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .chip.active{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 5px 14px rgba(232,89,63,.28)}
+  .chip .n{opacity:.7;font-size:12px;margin-left:4px}
+  .sort-wrap{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .sort-wrap select{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--ink);cursor:pointer;outline:none}
+
+  /* ---------- Grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;padding-bottom:60px}
+  .proj{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);transition:.25s;display:flex;flex-direction:column}
+  .proj:hover{transform:translateY(-5px);box-shadow:var(--shadow-h)}
+  .proj .top{height:5px;background:var(--grad)}
+  .proj .body{padding:22px 22px 18px;flex:1}
+  .proj .head{display:flex;align-items:flex-start;gap:13px;margin-bottom:12px}
+  .proj .picon{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex:0 0 auto;background:var(--iconbg,#fff3ef)}
+  .proj .htext{flex:1;min-width:0}
+  .proj .pname{font-size:18px;font-weight:800;line-height:1.3;word-break:break-word}
+  .proj .cat{font-size:12px;color:var(--muted);margin-top:2px}
+  .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap}
+  .badge.active{background:#eafaf1;color:#1a9d5a}
+  .badge.planning{background:#fff4e5;color:#d98324}
+  .badge.done{background:#eef2ff;color:#5b6ee1}
+  .pdesc{font-size:14px;color:#4b5563;min-height:44px;margin-bottom:14px;word-break:break-word}
+  .ptags{display:flex;gap:7px;flex-wrap:wrap}
+  .ptag{font-size:11px;background:var(--bg);color:var(--muted);padding:4px 10px;border-radius:12px}
+  .proj .foot{display:flex;align-items:center;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:#fcfcfe}
+  .proj .foot .grow{flex:1}
+  .visit{padding:8px 15px;border-radius:9px;background:var(--grad);color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.2s}
+  .visit:hover{filter:brightness(1.06);transform:translateX(2px)}
+  .visit.disabled{background:#e5e7eb;color:#9ca3af;cursor:not-allowed;transform:none;filter:none}
+  .mini{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);transition:.2s}
+  .mini:hover{border-color:var(--accent);color:var(--accent)}
+  .mini svg{width:15px;height:15px;fill:currentColor}
+  .mini.del:hover{border-color:#dc2626;color:#dc2626}
+
+  /* ---------- Empty ---------- */
+  .empty{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--muted)}
+  .empty .em{font-size:56px;margin-bottom:14px}
+  .empty h3{color:var(--ink);font-size:19px;margin-bottom:8px}
+
+  /* ---------- Modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(20,24,34,.5);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;width:100%;max-width:560px;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.28);max-height:92vh;overflow-y:auto;animation:pop .25s ease}
+  @keyframes pop{from{transform:translateY(16px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal .mhead{padding:24px 28px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .modal .mhead h3{font-size:20px}
+  .modal .mbody{padding:24px 28px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#374151}
+  .field input,.field textarea,.field select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;transition:.2s;background:#fff}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,89,63,.1)}
+  .field textarea{resize:vertical;min-height:80px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .icon-picks{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+  .icon-pick{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .icon-pick:hover{transform:scale(1.1);border-color:var(--accent)}
+  .icon-pick.sel{border-color:var(--accent);background:#fff3ef;box-shadow:0 0 0 2px rgba(232,89,63,.2)}
+  .modal .mfoot{padding:18px 28px 26px;display:flex;justify-content:flex-end;gap:10px}
+  .confirm .mbody{text-align:center;padding:34px 28px 10px}
+  .confirm .em{font-size:46px;margin-bottom:12px}
+
+  /* ---------- Toast ---------- */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2430;color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:9px}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast .ok{color:#4ade80}
+
+  footer{text-align:center;padding:26px 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><div class="logo">🌶️</div><div>工作<span>平台</span></div></div>
+    <div class="nav-spacer"></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+      <input id="search" type="text" placeholder="搜索项目、标签、描述…">
+    </div>
+    <div class="toolbar-actions" style="display:flex;gap:8px">
+      <button class="icon-btn" id="exportBtn" title="导出备份">
+        <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM12 3v10l3.5-3.5 1.4 1.4L12 16l-4.9-5.1 1.4-1.4L12 13V3z"/></svg>
+      </button>
+      <button class="icon-btn" id="importBtn" title="导入项目">
+        <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM12 3 7.1 8.1l1.4 1.4L11 6.9V17h2V6.9l2.5 2.6 1.4-1.4L12 3z"/></svg>
+      </button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn btn-primary" id="addBtn">
+        <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>添加项目
+      </button>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hi">👋 欢迎回来，主人</div>
+      <h1>我的工作平台</h1>
+      <p>把做过的项目都挂在这儿 —— 统一入口、随手管理。数字化转型、业务系统、数据分析……一个平台全看清。</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>项目总数</span></div>
+      <div class="stat"><b id="stActive">0</b><span>进行中</span></div>
+      <div class="stat"><b id="stCat">0</b><span>分类</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap toolbar">
+  <div class="tool-row">
+    <h2>项目一览</h2>
+    <div class="sort-wrap">
+      <span>排序</span>
+      <select id="sort">
+        <option value="updated">最近更新</option>
+        <option value="name">名称 A→Z</option>
+        <option value="status">按状态</option>
+      </select>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <div class="wrap">© <span id="year"></span> 钵钵鸡 · 工作平台 · 用 ❤️ 认真制作
+    <div class="hint">项目数据保存在当前浏览器本地 · 记得定期「导出备份」</div>
+  </div>
+</footer>
+
+<!-- 添加 / 编辑 弹窗 -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="editTitle">添加项目</h3>
+      <button class="icon-btn" data-close="editOverlay" style="border:none">
+        <svg viewBox="0 0 24 24"><path d="m19 6.4-1.4-1.4L12 11.6 6.4 6 5 7.4 10.6 13 5 18.6 6.4 20 12 14.4 17.6 20 19 18.6 13.4 13 19 6.4z"/></svg>
+      </button>
+    </div>
+    <form id="editForm">
+      <div class="mbody">
+        <input type="hidden" id="fId">
+        <div class="row2">
+          <div class="field"><label>项目名称 *</label><input id="fName" maxlength="40" placeholder="例如：WMS 仓储管理系统" required></div>
+          <div class="field"><label>分类</label><input id="fCat" maxlength="20" list="catList" placeholder="例如：业务系统"><datalist id="catList"></datalist></div>
+        </div>
+        <div class="field">
+          <label>一句话描述</label>
+          <textarea id="fDesc" maxlength="160" placeholder="这个项目是做什么的？（选填）"></textarea>
+        </div>
+        <div class="field">
+          <label>图标</label>
+          <input id="fIcon" maxlength="4" value="🚀" placeholder="一个 emoji">
+          <div class="icon-picks" id="iconPicks"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>状态</label>
+            <select id="fStatus"><option value="active">进行中</option><option value="planning">规划中</option><option value="done">已完成</option></select>
+          </div>
+          <div class="field"><label>主题色</label>
+            <select id="fColor">
+              <option value="orange">暖橙</option><option value="blue">海蓝</option><option value="green">青绿</option>
+              <option value="purple">紫罗兰</option><option value="pink">樱粉</option><option value="teal">薄荷</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>访问链接</label><input id="fLink" placeholder="https://… 或 index.html（选填）"></div>
+          <div class="field"><label>标签（逗号分隔）</label><input id="fTags" placeholder="SQL, Power BI, 数据中台"></div>
+        </div>
+      </div>
+      <div class="mfoot">
+        <button type="button" class="btn btn-ghost" data-close="editOverlay">取消</button>
+        <button type="submit" class="btn btn-primary">保存项目</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 删除确认 -->
+<div class="overlay confirm" id="delOverlay">
+  <div class="modal" style="max-width:400px">
+    <div class="mbody">
+      <div class="em">🗑️</div>
+      <h3 style="font-size:19px;margin-bottom:8px">确定删除这个项目？</h3>
+      <p style="color:var(--muted);font-size:14px">删除后无法恢复，除非你有导出备份。</p>
+    </div>
+    <div class="mfoot" style="justify-content:center;padding-top:10px">
+      <button class="btn btn-ghost" data-close="delOverlay">再想想</button>
+      <button class="btn btn-primary" id="delConfirm" style="background:#dc2626;box-shadow:none">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="ok">✓</span><span id="toastMsg"></span></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="bbj_workbench_projects_v1";
+  var COLORS={
+    orange:{bar:"linear-gradient(135deg,#e8593f,#f6a23c)",bg:"#fff3ef"},
+    blue:{bar:"linear-gradient(135deg,#3b82f6,#60a5fa)",bg:"#eff6ff"},
+    green:{bar:"linear-gradient(135deg,#16a34a,#4ade80)",bg:"#f0fdf4"},
+    purple:{bar:"linear-gradient(135deg,#7c3aed,#a78bfa)",bg:"#f5f3ff"},
+    pink:{bar:"linear-gradient(135deg,#db2777,#f472b6)",bg:"#fdf2f8"},
+    teal:{bar:"linear-gradient(135deg,#0d9488,#2dd4bf)",bg:"#f0fdfa"}
+  };
+  var STATUS={active:"进行中",planning:"规划中",done:"已完成"};
+  var ICONS=["🚀","📊","🗄️","📈","🧩","🤖","📱","🌐","🎯","💡","🔧","📚","🏭","💼","🔗","✨"];
+  var seed=[
+    {id:"s1",name:"个人主页",cat:"其他",desc:"钵钵鸡的个人主页 —— 关于我、能力、经历与联系方式。",icon:"🏠",status:"done",color:"orange",link:"index.html",tags:["个人","展示"],updated:Date.now()},
+    {id:"s2",name:"统一项目 · WMS 系统",cat:"业务系统",desc:"仓储管理系统落地：入库、出库、库存、盘点线上化，作业可视可追溯。",icon:"🗄️",status:"active",color:"blue",link:"",tags:["WMS","仓储","主数据"],updated:Date.now()-864e5},
+    {id:"s3",name:"经营分析看板",cat:"数据分析",desc:"用 Power BI 搭建经营分析体系，为管理与业务决策提供数据支撑。",icon:"📊",status:"done",color:"green",link:"",tags:["Power BI","可视化"],updated:Date.now()-1728e5},
+    {id:"s4",name:"数字化转型规划",cat:"数字化转型",desc:"企业数字化转型路线图：数据治理、流程优化与系统建设协同推进。",icon:"🎯",status:"planning",color:"purple",link:"",tags:["战略","数据治理"],updated:Date.now()-2592e5}
+  ];
+
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY));return Array.isArray(d)?d:null}catch(e){return null}}
+  function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+  var projects=load();
+  if(!projects){projects=seed.slice();save(projects)}
+
+  var state={cat:"全部",q:"",sort:"updated",delId:null};
+
+  function cats(){
+    var m={};projects.forEach(function(p){var c=p.cat||"未分类";m[c]=(m[c]||0)+1});return m;
+  }
+  function renderChips(){
+    var m=cats(),h='';
+    h+='<button class="chip'+(state.cat==="全部"?" active":"")+'" data-cat="全部">全部 <span class="n">'+projects.length+'</span></button>';
+    Object.keys(m).sort().forEach(function(c){
+      h+='<button class="chip'+(state.cat===c?" active":"")+'" data-cat="'+esc(c)+'">'+esc(c)+' <span class="n">'+m[c]+'</span></button>';
+    });
+    $("chips").innerHTML=h;
+    var dl=$("catList").innerHTML="";Object.keys(m).sort().forEach(function(c){$("catList").innerHTML+='<option value="'+esc(c)+'">'});
+  }
+  function visible(){
+    var q=state.q.trim().toLowerCase();
+    var arr=projects.filter(function(p){
+      if(state.cat!=="全部"&&(p.cat||"未分类")!==state.cat)return false;
+      if(!q)return true;
+      var hay=[p.name,p.desc,p.cat,(p.tags||[]).join(" ")].join(" ").toLowerCase();
+      return hay.indexOf(q)>=0;
+    });
+    if(state.sort==="name")arr.sort(function(a,b){return (a.name||"").localeCompare(b.name||"","zh")});
+    else if(state.sort==="status")arr.sort(function(a,b){var o={active:0,planning:1,done:2};return (o[a.status]||9)-(o[b.status]||9)});
+    else arr.sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+    return arr;
+  }
+  function render(){
+    renderChips();
+    var arr=visible(),g=$("grid");
+    $("stTotal").textContent=projects.length;
+    $("stActive").textContent=projects.filter(function(p){return p.status==="active"}).length;
+    $("stCat").textContent=Object.keys(cats()).length;
+    if(!arr.length){
+      g.innerHTML='<div class="empty"><div class="em">'+(projects.length?"🔍":"📭")+'</div><h3>'+(projects.length?"没有匹配的项目":"还没有项目" )+'</h3><p>'+(projects.length?"换个关键词或分类试试～":"点右上角「添加项目」，把第一个项目挂上来吧！")+'</p></div>';
+      return;
+    }
+    g.innerHTML=arr.map(function(p){
+      var c=COLORS[p.color]||COLORS.orange;
+      var tags=(p.tags||[]).slice(0,4).map(function(t){return '<span class="ptag">'+esc(t)+'</span>'}).join("");
+      var link=p.link?('<a class="visit" href="'+esc(p.link)+'" target="_blank" rel="noopener">打开 ↗</a>'):('<span class="visit disabled">未配置链接</span>');
+      return '<div class="proj">'+
+        '<div class="top" style="background:'+c.bar+'"></div>'+
+        '<div class="body">'+
+          '<div class="head"><div class="picon" style="--iconbg:'+c.bg+'">'+esc(p.icon||"🚀")+'</div>'+
+            '<div class="htext"><div class="pname">'+esc(p.name)+'</div><div class="cat">'+esc(p.cat||"未分类")+'</div></div>'+
+            '<span class="badge '+(STATUS[p.status]?p.status:"active")+'">'+(STATUS[p.status]||"进行中")+'</span></div>'+
+          '<div class="pdesc">'+esc(p.desc||"暂无描述")+'</div>'+
+          '<div class="ptags">'+tags+'</div>'+
+        '</div>'+
+        '<div class="foot">'+link+'<div class="grow"></div>'+
+          '<button class="mini" data-edit="'+p.id+'" title="编辑"><svg viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L18 9.8 14.2 6 3 17.2zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8L18.9 8.9l1.8-1.8z"/></svg></button>'+
+          '<button class="mini del" data-del="'+p.id+'" title="删除"><svg viewBox="0 0 24 24"><path d="M6 7h12v13H6V7zm3-4h6l1 2h4v2H4V5h4l1-2z"/></svg></button>'+
+        '</div>'+
+      '</div>';
+    }).join("");
+  }
+
+  // 图标选择
+  $("iconPicks").innerHTML=ICONS.map(function(i){return '<div class="icon-pick" data-icon="'+i+'">'+i+'</div>'}).join("");
+  $("iconPicks").addEventListener("click",function(e){
+    var t=e.target.closest("[data-icon]");if(!t)return;
+    $("fIcon").value=t.dataset.icon;markIcon();
+  });
+  function markIcon(){
+    document.querySelectorAll(".icon-pick").forEach(function(el){el.classList.toggle("sel",el.dataset.icon===$("fIcon").value.trim())});
+  }
+
+  // 打开编辑弹窗
+  function openEdit(id){
+    $("editTitle").textContent=id?"编辑项目":"添加项目";
+    $("editForm").reset();
+    var p=id?projects.find(function(x){return x.id===id}):null;
+    $("fId").value=p?p.id:"";
+    $("fName").value=p?p.name:"";
+    $("fCat").value=p?(p.cat||""):"";
+    $("fDesc").value=p?(p.desc||""):"";
+    $("fIcon").value=p?(p.icon||"🚀"):"🚀";
+    $("fStatus").value=p?(STATUS[p.status]?p.status:"active"):"active";
+    $("fColor").value=p&&COLORS[p.color]?p.color:"orange";
+    $("fLink").value=p?(p.link||""):"";
+    $("fTags").value=p?(p.tags||[]).join(", "):"";
+    markIcon();show("editOverlay");
+  }
+  function show(id){$(id).classList.add("show")}
+  function hide(id){$(id).classList.remove("show")}
+
+  $("addBtn").addEventListener("click",function(){openEdit(null)});
+  $("editForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var name=$("fName").value.trim();if(!name){return}
+    var id=$("fId").value;
+    var data={
+      name:name,cat:$("fCat").value.trim()||"未分类",desc:$("fDesc").value.trim(),
+      icon:$("fIcon").value.trim()||"🚀",status:$("fStatus").value,color:$("fColor").value,
+      link:$("fLink").value.trim(),
+      tags:$("fTags").value.split(/[,，]/).map(function(s){return s.trim()}).filter(Boolean),
+      updated:Date.now()
+    };
+    if(id){var p=projects.find(function(x){return x.id===id});if(p)Object.assign(p,data)}
+    else{data.id="p"+Date.now()+Math.floor(Math.random()*1000);projects.push(data)}
+    save(projects);hide("editOverlay");render();toast(id?"项目已更新":"项目已添加");
+  });
+
+  // 卡片操作
+  $("grid").addEventListener("click",function(e){
+    var ed=e.target.closest("[data-edit]");if(ed){openEdit(ed.dataset.edit);return}
+    var de=e.target.closest("[data-del]");if(de){state.delId=de.dataset.del;show("delOverlay")}
+  });
+  $("delConfirm").addEventListener("click",function(){
+    projects=projects.filter(function(x){return x.id!==state.delId});
+    save(projects);hide("delOverlay");render();toast("项目已删除");
+  });
+
+  // 筛选 / 搜索 / 排序
+  $("chips").addEventListener("click",function(e){
+    var t=e.target.closest("[data-cat]");if(!t)return;
+    state.cat=t.dataset.cat;render();
+  });
+  $("search").addEventListener("input",function(e){state.q=e.target.value;render()});
+  $("sort").addEventListener("change",function(e){state.sort=e.target.value;render()});
+
+  // 导出 / 导入
+  $("exportBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify(projects,null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="工作平台-项目备份-"+new Date().toISOString().slice(0,10)+".json";
+    a.click();URL.revokeObjectURL(a.href);toast("备份已导出");
+  });
+  $("importBtn").addEventListener("click",function(){$("importFile").click()});
+  $("importFile").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var arr=JSON.parse(r.result);
+        if(!Array.isArray(arr))throw 0;
+        var ids={};projects.forEach(function(p){ids[p.id]=1});
+        var added=0;
+        arr.forEach(function(p){if(p&&p.name&&!ids[p.id]){p.id=p.id||("i"+Date.now()+Math.random());projects.push(p);added++}});
+        save(projects);render();toast("已导入 "+added+" 个项目");
+      }catch(err){toast("文件格式不对，导入失败")}
+      $("importFile").value="";
+    };
+    r.readAsText(f);
+  });
+
+  // 关闭弹窗
+  document.addEventListener("click",function(e){
+    var c=e.target.closest("[data-close]");if(c)hide(c.dataset.close);
+    if(e.target.classList.contains("overlay"))hide(e.target.id);
+  });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){hide("editOverlay");hide("delOverlay")}});
+
+  var tt;
+  function toast(msg){$("toastMsg").textContent=msg;$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(function(){$("toast").classList.remove("show")},2200)}
+
+  $("year").textContent=new Date().getFullYear();
+  render();
+})();
+</script>
+</body>
+</html>
