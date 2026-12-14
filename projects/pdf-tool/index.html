@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运输单 PDF 汇总工具</title>
+<style>
+  :root{--accent:#e8593f;--bg:#f7f7f8;--line:#e8e8ec;--muted:#8a8f98;--ink:#222}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+  .top{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+  .top h1{font-size:17px;margin:0;display:flex;align-items:center;gap:10px}
+  .top a{color:var(--muted);text-decoration:none;font-size:13px}
+  .top a:hover{color:var(--accent)}
+  .wrap{max-width:760px;margin:32px auto;padding:0 20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.03)}
+  .desc{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 22px}
+  .pick{border:2px dashed #d8d8de;border-radius:14px;padding:36px 20px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa}
+  .pick:hover{border-color:var(--accent);background:#fff6f3}
+  .pick .ico{font-size:44px}
+  .pick .t{margin-top:10px;font-size:15px;font-weight:600}
+  .pick .s{margin-top:6px;font-size:12px;color:var(--muted)}
+  .filebox{margin-top:18px;display:none}
+  .filebox .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .flist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .fitem{padding:9px 13px;font-size:13px;border-bottom:1px solid #f0f0f2;display:flex;align-items:center;gap:8px}
+  .fitem:last-child{border-bottom:none}
+  .fitem .sz{margin-left:auto;color:var(--muted);font-size:12px}
+  .bar{margin-top:20px;display:none}
+  .bar .track{height:8px;background:#eee;border-radius:8px;overflow:hidden}
+  .bar .fill{height:100%;width:0;background:var(--accent);transition:width .3s}
+  .bar .txt{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+  .actions{margin-top:22px;display:flex;gap:12px;align-items:center}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:14px;font-weight:600;padding:12px 22px;transition:.2s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#d94a31}
+  .btn-primary:disabled{background:#d8d8de;cursor:not-allowed}
+  .btn-ghost{background:#f2f2f4;color:#555}
+  .dl{display:none;margin-top:24px;padding:20px;background:#f0faf4;border:1px solid #bfe8ce;border-radius:12px;text-align:center}
+  .dl .ok{font-size:26px}
+  .dl .t{margin:8px 0 4px;font-weight:600;color:#1a7a45}
+  .dl .s{font-size:12px;color:#5a8a6a;margin-bottom:14px}
+  .dl button{background:#1a9d5a;color:#fff}
+  .dl button:hover{background:#168a4e}
+  .err{display:none;margin-top:16px;padding:12px 14px;background:#fff1f0;border:1px solid #ffccc7;color:#c0392b;border-radius:10px;font-size:13px}
+  .login-tip{text-align:center;padding:60px 20px;color:var(--muted)}
+  .login-tip button{margin-top:16px}
+  .steps{display:flex;gap:8px;margin-bottom:24px;font-size:12px;color:var(--muted)}
+  .steps span{padding:5px 12px;background:#f2f2f4;border-radius:20px}
+  .steps span.on{background:#fff0ec;color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>📄 运输单 PDF 汇总工具</h1>
+  <a href="/workbench/">← 返回工作平台</a>
+</div>
+<div class="wrap">
+  <div id="needLogin" class="card login-tip" style="display:none">
+    <div style="font-size:40px">🔒</div>
+    <p>请先登录工作平台后再使用本工具</p>
+    <button class="btn-primary" onclick="location.href='/workbench/'">去登录</button>
+  </div>
+
+  <div id="app" class="card">
+    <div class="steps"><span class="on">1 选择文件夹</span><span>2 上传处理</span><span>3 下载结果</span></div>
+    <p class="desc">选择存放 PDF 运输单的文件夹，工具会自动合并所有 PDF、提取运输单号/收货方/地址/电话等字段，整理成一张 Excel 汇总表供你下载。</p>
+
+    <div class="pick" id="pick">
+      <div class="ico">📁</div>
+      <div class="t">点击选择 PDF 文件夹</div>
+      <div class="s">选择后会自动列出文件夹里的所有 PDF（支持子文件夹）</div>
+    </div>
+    <input type="file" id="folder" webkitdirectory directory multiple style="display:none">
+
+    <div class="filebox" id="filebox">
+      <div class="hd"><span id="fileCount"></span><span id="fileSize"></span></div>
+      <div class="flist" id="flist"></div>
+    </div>
+
+    <div class="bar" id="bar">
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <div class="txt" id="barTxt">正在处理…</div>
+    </div>
+
+    <div class="err" id="err"></div>
+
+    <div class="actions">
+      <button class="btn-primary" id="startBtn" disabled>开始处理</button>
+      <button class="btn-ghost" id="resetBtn" style="display:none">重新选择</button>
+    </div>
+
+    <div class="dl" id="dl">
+      <div class="ok">✅</div>
+      <div class="t">处理完成</div>
+      <div class="s" id="dlName"></div>
+      <button id="dlBtn">⬇ 下载 Excel 汇总表</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var TOKEN_KEY="bbj_auth_token";
+function token(){return localStorage.getItem(TOKEN_KEY)}
+function api(path,opts){
+  opts=opts||{};opts.headers=opts.headers||{};
+  if(opts.body && !(opts.body instanceof FormData)){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(opts.body)}
+  if(token())opts.headers["Authorization"]="Bearer "+token();
+  return fetch(path,opts).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||("请求失败 "+r.status));return d})});
+}
+function $(id){return document.getElementById(id)}
+function fmtSize(b){return b<1024?b+" B":b<1048576?(b/1024).toFixed(1)+" KB":(b/1048576).toFixed(1)+" MB"}
+
+var selected=[];
+
+if(!token()){$("needLogin").style.display="block";$("app").style.display="none"}
+else{ checkToken() }
+
+function checkToken(){
+  api("/api/me").then(function(){/* ok */}).catch(function(e){
+    if(e.message.indexOf("过期")>=0||e.message.indexOf("无效")>=0||e.message.indexOf("登录")>=0){
+      localStorage.removeItem(TOKEN_KEY);$("needLogin").style.display="block";$("app").style.display="none";
+    }
+  });
+}
+
+$("pick").addEventListener("click",function(){$("folder").click()});
+$("folder").addEventListener("change",function(e){
+  var pdfs=[];
+  for(var i=0;i<e.target.files.length;i++){var f=e.target.files[i];if(f.name.toLowerCase().endsWith(".pdf"))pdfs.push(f)}
+  selected=pdfs;renderFiles();
+});
+
+function renderFiles(){
+  if(!selected.length){$("filebox").style.display="none";$("startBtn").disabled=true;return}
+  $("filebox").style.display="block";
+  $("fileCount").textContent="共 "+selected.length+" 个 PDF 文件";
+  var total=selected.reduce(function(s,f){return s+f.size},0);
+  $("fileSize").textContent="合计 "+fmtSize(total);
+  var html="";
+  selected.forEach(function(f){html+='<div class="fitem">📄 '+esc(f.name)+'<span class="sz">'+fmtSize(f.size)+'</span></div>'});
+  $("flist").innerHTML=html;
+  $("startBtn").disabled=false;
+  $("dl").style.display="none";
+  $("err").style.display="none";
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+
+$("startBtn").addEventListener("click",function(){
+  if(!selected.length)return;
+  $("err").style.display="none";$("dl").style.display="none";
+  $("startBtn").disabled=true;$("pick").style.display="none";$("filebox").style.display="none";
+  $("bar").style.display="block";$("fill").style.width="20%";$("barTxt").textContent="正在上传 "+selected.length+" 个文件…";
+
+  var fd=new FormData();
+  selected.forEach(function(f){fd.append("files",f,f.name)});
+
+  api("/pdf-api/process",{method:"POST",body:fd}).then(function(d){
+    $("fill").style.width="55%";$("barTxt").textContent="已上传，正在合并与提取数据…";
+    var job=d.job_id;
+    var timer=setInterval(function(){
+      api("/pdf-api/result/"+job).then(function(r){
+        if(r.status==="done"){
+          clearInterval(timer);
+          $("fill").style.width="100%";$("barTxt").textContent="处理完成";
+          setTimeout(function(){
+            $("bar").style.display="none";
+            $("dl").style.display="block";
+            $("dlName").textContent=r.name;
+            $("dlBtn").onclick=function(){location.href=r.download};
+            $("resetBtn").style.display="inline-block";
+          },400);
+        }else if(r.status==="error"){
+          clearInterval(timer);showErr(r.error||"处理失败");
+        }
+      }).catch(function(e){clearInterval(timer);showErr(e.message)});
+    },1500);
+  }).catch(function(e){showErr(e.message)});
+});
+
+$("resetBtn").addEventListener("click",function(){location.reload()});
+
+function showErr(msg){
+  $("bar").style.display="none";$("startBtn").disabled=false;
+  $("pick").style.display="block";$("filebox").style.display="block";
+  $("err").textContent="❌ "+msg;$("err").style.display="block";
+}
+</script>
+</body>
+</html>
