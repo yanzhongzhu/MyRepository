@@ -58,14 +58,14 @@ _orig_hash = _conn.execute("SELECT password_hash FROM users WHERE role='owner'")
 _conn.execute("UPDATE users SET password_hash=? WHERE role='owner'", (A.hash_pw("__selftest_pw__"),))
 _conn.commit(); _conn.close()
 try:
-    show("owner 用户名兜底登录 -> 成功", call("POST", "/api/login", body={"account":"owner","password":"__selftest_pw__"}))
+    show("owner 用户名兜底登录 -> 成功", call("POST", "/api/login", body={"account":"颜中柱","password":"__selftest_pw__"}))
     show("owner 空账号登录 -> 应失败", call("POST", "/api/login", body={"account":"","password":"__selftest_pw__"}))
 finally:
     _conn = sqlite3.connect(A.DB_PATH)
     _conn.execute("UPDATE users SET password_hash=? WHERE role='owner'", (_orig_hash,))
     _conn.commit(); _conn.close()
 
-ot = token_for("owner")
+ot = token_for("颜中柱")
 at = token_for("alice")
 bt = token_for("bob")
 
@@ -77,10 +77,10 @@ at = token_for("alice")
 
 print("\n### 铁律验证 ###")
 show("admin(alice) 想把 bob 设为 admin -> 拒绝", call("POST", f"/api/users/{uid('bob')}/role", at, {"role": "admin"}))
-show("admin(alice) 想把 owner 降级 -> 拒绝", call("POST", f"/api/users/{uid('owner')}/role", at, {"role": "user"}))
+show("admin(alice) 想把 owner 降级 -> 拒绝", call("POST", f"/api/users/{uid('颜中柱')}/role", at, {"role": "user"}))
 show("owner 自己想设第二个 owner -> 拒绝", call("POST", f"/api/users/{uid('bob')}/role", ot, {"role": "owner"}))
-show("owner 想删自己 -> 拒绝", call("DELETE", f"/api/users/{uid('owner')}", ot))
-show("owner 想禁用自己 -> 拒绝", call("POST", f"/api/users/{uid('owner')}/status", ot, {"disabled": True}))
+show("owner 想删自己 -> 拒绝", call("DELETE", f"/api/users/{uid('颜中柱')}", ot))
+show("owner 想禁用自己 -> 拒绝", call("POST", f"/api/users/{uid('颜中柱')}/status", ot, {"disabled": True}))
 
 print("\n### 管理员正常权限 ###")
 show("admin(alice) 把 bob 设为 admin -> 应由 owner 做, 这里测 admin 管普通用户: 禁用 bob", call("POST", f"/api/users/{uid('bob')}/status", at, {"disabled": True}))

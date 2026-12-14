@@ -40,7 +40,7 @@ TOKEN_TTL = 7 * 24 * 3600  # 7 天
 
 app = Flask(__name__)
 
-OWNER_USERNAME = "owner"
+OWNER_USERNAME = "颜中柱"
 ROLES = ("owner", "admin", "user")
 
 # ---------------- 数据库 ----------------
@@ -253,9 +253,12 @@ def login():
     account = str(data.get("account", data.get("username", ""))).strip()
     password = str(data.get("password", ""))
     u = db().execute("SELECT * FROM users WHERE account=? AND account!=''", (account,)).fetchone()
-    # 安全兜底：所有者尚未绑定手机号时，允许用用户名 owner 登录，避免把自己锁在外面
-    if not u and account == OWNER_USERNAME:
-        u = db().execute("SELECT * FROM users WHERE username=? AND role='owner'", (OWNER_USERNAME,)).fetchone()
+    # 安全兜底：所有者尚未绑定手机号时，允许用其真实用户名登录，避免把自己锁在外面。
+    # 用户名从数据库动态读取，日后改名也不会把自己锁在外面。
+    if not u:
+        _owner = db().execute("SELECT * FROM users WHERE role='owner'").fetchone()
+        if _owner and account and account == _owner["username"]:
+            u = _owner
     if not u or not check_pw(password, u["password_hash"]):
         return jsonify({"error": "账号或密码错误"}), 401
     if u["disabled"]:
