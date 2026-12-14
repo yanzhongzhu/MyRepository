@@ -191,8 +191,8 @@
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">登录</button>
     </form>
     <form id="registerForm" class="hidden">
-      <div class="field"><label>用户名（3-32 位字母数字）</label><input id="regUser" autocomplete="username" placeholder="例如：zhangsan"></div>
-      <div class="field"><label>显示名称</label><input id="regName" placeholder="例如：张三（选填）"></div>
+      <div class="field"><label>用户名（2-32 位汉字/字母/数字）</label><input id="regUser" autocomplete="username" placeholder="例如：张三"></div>
+      <div class="field"><label>账号（手机号，选填）</label><input id="regAccount" placeholder="例如：13800138000"></div>
       <div class="field"><label>密码（至少 6 位）</label><input id="regPass" type="password" autocomplete="new-password" placeholder="请设置密码"></div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">注册</button>
     </form>
@@ -326,8 +326,8 @@
       </div>
       <div id="createUserBox" style="display:none;background:var(--bg);border-radius:14px;padding:18px;margin-bottom:18px">
         <div class="row2">
-          <div class="field" style="margin-bottom:12px"><label>用户名（3-32 位字母数字）</label><input id="cuUser" placeholder="例如：lisi"></div>
-          <div class="field" style="margin-bottom:12px"><label>显示名</label><input id="cuName" placeholder="例如：李四"></div>
+          <div class="field" style="margin-bottom:12px"><label>用户名（2-32 位汉字/字母/数字）</label><input id="cuUser" placeholder="例如：李四"></div>
+          <div class="field" style="margin-bottom:12px"><label>账号（手机号，选填）</label><input id="cuAccount" placeholder="例如：13800138000"></div>
         </div>
         <div class="row2">
           <div class="field" style="margin-bottom:12px"><label>密码（至少 6 位）</label><input id="cuPass" type="password" placeholder="初始密码"></div>
@@ -342,7 +342,7 @@
         </div>
       </div>
       <table class="utable">
-        <thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th>用户名</th><th>账号（手机号）</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="userRows"></tbody>
       </table>
       <div id="resetPwBox" style="margin-top:20px;border-top:1px solid var(--line);padding-top:18px;display:none">
@@ -366,7 +366,7 @@
     </div>
     <div class="mbody">
       <div class="field"><label>用户名（不可修改）</label><input id="pfUser" disabled style="background:var(--bg);color:var(--muted)"></div>
-      <div class="field"><label>显示名</label><input id="pfName" maxlength="32" placeholder="你的名字/昵称"></div>
+      <div class="field"><label>账号（手机号，可修改）</label><input id="pfAccount" maxlength="32" placeholder="例如：13800138000"></div>
       <div class="field"><label>角色（由管理员设置，不可自行修改）</label><input id="pfRole" disabled style="background:var(--bg);color:var(--muted)"></div>
     </div>
     <div class="mfoot">
@@ -468,7 +468,7 @@
   });
   $("registerForm").addEventListener("submit",function(e){
     e.preventDefault();
-    api("/api/register",{method:"POST",body:{username:$("regUser").value.trim(),display_name:$("regName").value.trim(),password:$("regPass").value}})
+    api("/api/register",{method:"POST",body:{username:$("regUser").value.trim(),account:$("regAccount").value.trim(),password:$("regPass").value}})
       .then(function(){toast("注册成功，请登录");document.querySelector('[data-tab="login"]').click();$("loginUser").value=$("regUser").value.trim()})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
@@ -498,22 +498,18 @@
     else if(action==="password"){openPassword()}
   });
 
-  // 编辑资料
+  // 编辑资料（改账号/手机号）
   function openProfile(){
     $("pfUser").value=currentUser.username;
-    $("pfName").value=currentUser.display_name||"";
+    $("pfAccount").value=currentUser.account||"";
     $("pfRole").value=ROLE_LABEL[currentUser.role]||currentUser.role;
     show("profileOverlay");
   }
   $("pfSave").addEventListener("click",function(){
-    var name=$("pfName").value.trim();
-    if(!name){toast("显示名不能为空");return}
-    api("/api/me",{method:"PUT",body:{display_name:name}}).then(function(){
-      currentUser.display_name=name;
-      $("uavatar").textContent=name.charAt(0).toUpperCase();
-      $("uname").textContent=name;
-      $("hiText").textContent=(currentUser.role==="owner"?"👋 欢迎回来，主人":"👋 你好，"+name);
-      hide("profileOverlay");toast("资料已更新");
+    var account=$("pfAccount").value.trim();
+    api("/api/me",{method:"PUT",body:{account:account}}).then(function(){
+      currentUser.account=account;
+      hide("profileOverlay");toast("账号已更新");
     }).catch(function(err){toast(err.message)});
   });
 
@@ -533,11 +529,11 @@
     $("authPage").style.display="none";$("app").classList.remove("hidden");
     api("/api/me").then(function(d){
       currentUser=d.user;
-      $("uavatar").textContent=(currentUser.display_name||currentUser.username).charAt(0).toUpperCase();
-      $("uname").textContent=currentUser.display_name||currentUser.username;
+      $("uavatar").textContent=currentUser.username.charAt(0).toUpperCase();
+      $("uname").textContent=currentUser.username;
       $("urole").textContent=ROLE_LABEL[currentUser.role]||currentUser.role;
       $("urole").className="role-mini "+currentUser.role;
-      $("hiText").textContent=(currentUser.role==="owner"?"👋 欢迎回来，主人":"👋 你好，"+(currentUser.display_name||currentUser.username));
+      $("hiText").textContent=(currentUser.role==="owner"?"👋 欢迎回来，主人":"👋 你好，"+currentUser.username);
       // 按角色显示功能
       $("addBtn").classList.toggle("hidden",!canManage());
       $("userManageBtn").classList.toggle("hidden",!canManage());
@@ -653,7 +649,7 @@
     $("resetPwBox").style.display=isOwner()?"block":"none";
     $("cuRoleAdmin").style.display=isOwner()?"":"none";
     $("createUserBox").style.display="none";
-    $("cuUser").value="";$("cuName").value="";$("cuPass").value="";$("cuRole").value="user";
+    $("cuUser").value="";$("cuAccount").value="";$("cuPass").value="";$("cuRole").value="user";
     api("/api/users").then(function(d){renderUsers(d.users)}).then(function(){show("userOverlay")}).catch(function(err){toast(err.message)});
   }
 
@@ -664,10 +660,10 @@
   });
   $("cuCancel").addEventListener("click",function(){$("createUserBox").style.display="none"});
   $("cuSubmit").addEventListener("click",function(){
-    var u=$("cuUser").value.trim().toLowerCase(), n=$("cuName").value.trim(), p=$("cuPass").value, r=$("cuRole").value;
-    if(!/^[a-z0-9]{3,32}$/.test(u)){toast("用户名需为 3-32 位字母或数字");return}
+    var u=$("cuUser").value.trim(), a=$("cuAccount").value.trim(), p=$("cuPass").value, r=$("cuRole").value;
+    if(!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,32}$/.test(u)){toast("用户名需为 2-32 位汉字、字母、数字或下划线");return}
     if(p.length<6){toast("密码至少 6 位");return}
-    api("/api/users",{method:"POST",body:{username:u,display_name:n,password:p,role:r}})
+    api("/api/users",{method:"POST",body:{username:u,account:a,password:p,role:r}})
       .then(function(){$("createUserBox").style.display="none";return api("/api/users")})
       .then(function(d){renderUsers(d.users);toast("用户已创建")})
       .catch(function(err){toast(err.message)});
@@ -686,7 +682,7 @@
         '<span class="action-link" data-toggle="'+u.id+'" data-disabled="'+(u.disabled?1:0)+'">'+(u.disabled?"启用":"禁用")+'</span>'+
         (isOwner()?'<span class="action-link" data-reset="'+esc(u.username)+'">改密码</span>':'')+
         '<span class="action-link danger" data-deluser="'+u.id+'">删除</span>';
-      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.display_name||"—")+'</td><td>'+roleCell+'</td><td>'+(u.disabled?'<span style="color:#dc2626">已禁用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
+      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.account||"—")+'</td><td>'+roleCell+'</td><td>'+(u.disabled?'<span style="color:#dc2626">已禁用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
     }).join("");
   }
   $("userRows").addEventListener("change",function(e){

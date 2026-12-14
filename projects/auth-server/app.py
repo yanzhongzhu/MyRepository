@@ -67,12 +67,37 @@ def init_db():
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
             role TEXT NOT NULL DEFAULT 'user',
-            display_name TEXT DEFAULT '',
+            account TEXT DEFAULT '',
             disabled INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )
     """)
+    # 迁移旧表：display_name -> account，保留数据
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+    if "display_name" in cols and "account" not in cols:
+        # 关闭外键自动重指向，避免 projects 的外键跟 renamed 表跑掉
+        conn.execute("PRAGMA foreign_keys=OFF")
+        conn.execute("PRAGMA legacy_alter_table=ON")
+        conn.execute("ALTER TABLE users RENAME TO users_old")
+        conn.execute("""
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user',
+                account TEXT DEFAULT '',
+                disabled INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""INSERT INTO users(id,username,password_hash,role,account,disabled,created_at,updated_at)
+                        SELECT id,username,password_hash,role,'',disabled,created_at,updated_at FROM users_old""")
+        conn.execute("DROP TABLE users_old")
+        conn.execute("PRAGMA legacy_alter_table=OFF")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.commit()
     conn.execute("""
         CREATE TABLE IF NOT EXISTS projects (
             id TEXT PRIMARY KEY,
@@ -130,10 +155,16 @@ def make_token(user):
     }
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
+def valid_username(u):
+    """用户名：2-32 位汉字、字母、数字、下划线"""
+    import re
+    return bool(re.fullmatch(r"[\u4e00-\u9fffA-Za-z0-9_]{2,32}", u))
+
 def row_user(r):
     return {
         "id": r["id"], "username": r["username"], "role": r["role"],
-        "display_name": r["display_name"], "disabled": bool(r["disabled"]),
+        "account": r["account"] if "account" in r.keys() else "",
+        "disabled": bool(r["disabled"]),
         "created_at": r["created_at"],
     }
 
@@ -180,22 +211,22 @@ def require_role(*roles):
 @app.post("/api/register")
 def register():
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip().lower()
+    username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
-    display = str(data.get("display_name", "")).strip()
+    account = str(data.get("account", "")).strip()
     # 所有者账号名保留，禁止注册
     if username == OWNER_USERNAME:
         return jsonify({"error": "该用户名已被保留"}), 400
-    if not (3 <= len(username) <= 32) or not username.isalnum():
-        return jsonify({"error": "用户名需为 3-32 位字母或数字"}), 400
+    if not valid_username(username):
+        return jsonify({"error": "用户名需为 2-32 位汉字、字母、数字或下划线"}), 400
     if len(password) < 6:
         return jsonify({"error": "密码至少 6 位"}), 400
     if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
         return jsonify({"error": "用户名已存在"}), 409
     t = now_str()
     cur = db().execute(
-        "INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-        (username, hash_pw(password), "user", display or username, t, t))
+        "INSERT INTO users(username,password_hash,role,account,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+        (username, hash_pw(password), "user", account, t, t))
     db().commit()
     audit(username, "register", username, "自助注册为普通用户")
     return jsonify({"ok": True, "message": "注册成功，等待管理员分配权限"}), 201
@@ -203,7 +234,7 @@ def register():
 @app.post("/api/login")
 def login():
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip().lower()
+    username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
     u = db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
     if not u or not check_pw(password, u["password_hash"]):
@@ -221,18 +252,16 @@ def me():
 @app.put("/api/me")
 @require_auth
 def update_me():
-    """编辑自己的资料（仅显示名；用户名与角色不可自行改动）"""
+    """编辑自己的账号（手机号）；用户名与角色不可自行改动"""
     data = request.get_json(silent=True) or {}
-    display = str(data.get("display_name", "")).strip()
-    if not display:
-        return jsonify({"error": "显示名不能为空"}), 400
-    if len(display) > 32:
-        return jsonify({"error": "显示名最多 32 个字符"}), 400
+    account = str(data.get("account", "")).strip()
+    if len(account) > 32:
+        return jsonify({"error": "账号最多 32 个字符"}), 400
     u = g.current_user
-    db().execute("UPDATE users SET display_name=?, updated_at=? WHERE id=?",
-                 (display, now_str(), u["id"]))
+    db().execute("UPDATE users SET account=?, updated_at=? WHERE id=?",
+                 (account, now_str(), u["id"]))
     db().commit()
-    audit(u["username"], "update_profile", u["username"], f"显示名改为 {display}")
+    audit(u["username"], "update_profile", u["username"], f"账号改为 {account}")
     return jsonify({"ok": True})
 
 @app.post("/api/change-password")
@@ -264,16 +293,16 @@ def list_users():
 def create_user():
     """管理员/所有者主动创建用户。admin 只能建普通用户，owner 可建普通用户或管理员。"""
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip().lower()
+    username = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
-    display = str(data.get("display_name", "")).strip()
+    account = str(data.get("account", "")).strip()
     role = str(data.get("role", "user"))
     actor = g.current_user
 
     if username == OWNER_USERNAME:
         return jsonify({"error": "该用户名已被保留"}), 400
-    if not (3 <= len(username) <= 32) or not username.isalnum():
-        return jsonify({"error": "用户名需为 3-32 位字母或数字"}), 400
+    if not valid_username(username):
+        return jsonify({"error": "用户名需为 2-32 位汉字、字母、数字或下划线"}), 400
     if len(password) < 6:
         return jsonify({"error": "密码至少 6 位"}), 400
     if role not in ("user", "admin"):
@@ -289,8 +318,8 @@ def create_user():
 
     t = now_str()
     cur = db().execute(
-        "INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-        (username, hash_pw(password), role, display or username, t, t))
+        "INSERT INTO users(username,password_hash,role,account,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+        (username, hash_pw(password), role, account, t, t))
     db().commit()
     audit(actor["username"], "create_user", username, f"创建用户，角色 {role}")
     return jsonify({"ok": True, "user": row_user(
@@ -464,9 +493,9 @@ def ensure_owner():
     if not row:
         pw = os.environ.get("OWNER_INIT_PASSWORD") or secrets.token_urlsafe(12)
         t = now_str()
-        conn.execute("""INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at)
+        conn.execute("""INSERT INTO users(username,password_hash,role,account,created_at,updated_at)
                         VALUES(?,?,?,?,?,?)""",
-                     (OWNER_USERNAME, hash_pw(pw), "owner", "所有者", t, t))
+                     (OWNER_USERNAME, hash_pw(pw), "owner", "", t, t))
         conn.commit()
         print("=== OWNER CREATED ===")
         print("username: owner")

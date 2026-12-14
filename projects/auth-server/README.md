@@ -2,6 +2,12 @@
 
 Flask + SQLite + JWT + bcrypt 实现的三级权限系统。
 
+## 用户字段
+
+- **username 用户名**：2-32 位汉字/字母/数字/下划线，登录标识，不可自行修改。
+- **account 账号**：填写手机号（选填），本人可在「编辑资料」里修改。
+- 已移除原 display_name 显示名字段。
+
 ## 三级角色
 
 - **owner 所有者**：最高权限，可任命/撤销管理员、管理所有用户与项目、查看审计日志。
@@ -37,7 +43,7 @@ gunicorn --bind 127.0.0.1:5001 --workers 2 wsgi:app
 | POST | /api/register | 公开 | 注册为普通用户 |
 | POST | /api/login | 公开 | 登录，返回 JWT |
 | GET | /api/me | 登录 | 当前用户信息 |
-| PUT | /api/me | 登录 | 编辑自己资料（显示名） |
+| PUT | /api/me | 登录 | 编辑自己的账号（手机号） |
 | POST | /api/change-password | 登录 | 改自己密码 |
 | GET | /api/users | owner/admin | 用户列表 |
 | POST | /api/users | owner/admin | 新增用户（admin 只能建普通用户，owner 可建管理员） |
