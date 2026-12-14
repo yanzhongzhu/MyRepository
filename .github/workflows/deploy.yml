@@ -16,7 +16,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Skip if secrets not configured
+        id: check
+        run: |
+          if [ -z "${{ secrets.SERVER_HOST }}" ] || [ -z "${{ secrets.SERVER_SSH_KEY }}" ]; then
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "⚠️ SERVER secrets 未配置，跳过自动部署（可用手动部署）"
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Prepare directories on server
+        if: steps.check.outputs.configured == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -29,7 +40,8 @@ jobs:
             echo "=== server ready ==="
             ls -la /opt/web-repo
 
-      - name: Upload all projects to staging
+      - name: Upload static projects to staging
+        if: steps.check.outputs.configured == 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -41,6 +53,7 @@ jobs:
           strip_components: 1
 
       - name: Publish projects and configure nginx
+        if: steps.check.outputs.configured == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -53,7 +66,10 @@ jobs:
             DEST=/opt/web-repo
             GW=/etc/nginx/conf.d/gateway.conf
 
-            echo "=== publishing projects ==="
+            # auth-server 是后端服务，单独部署，不当静态站点发布
+            rm -rf "$STAGING/auth-server"
+
+            echo "=== publishing static projects ==="
             for d in "$STAGING"/*/; do
               [ -d "$d" ] || continue
               name=$(basename "$d")
