@@ -70,7 +70,7 @@ jobs:
                 [ -d "$d" ] || continue
                 name=$(basename "$d")
                 if ! grep -q "location /$name/" "$GW"; then
-                  sed -i "/# ---- 新项目 location 在这里添加 ----/a\    location /$name/ {\n        alias $DEST/$name/;\n        index index.html;\n        try_files \$uri \$uri/ =404;\n    }" "$GW"
+                  sed -i "/# ---- 新项目 location 在这里添加 ----/a\    location /$name/ {\n        alias $DEST/$name/;\n        index index.html;\n    }" "$GW"
                   echo "  added location: /$name/"
                 fi
               done

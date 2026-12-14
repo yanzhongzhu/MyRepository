@@ -25,10 +25,10 @@ MyRepository/
 
 ## 项目清单
 
-| 目录 | 项目 | 说明 | 在线路径 |
+| 目录 | 项目 | 说明 | 在线地址 |
 |------|------|------|----------|
-| `projects/profile` | 个人主页 | 关于我、能力、经历与联系方式 | `/profile/` |
-| `projects/workbench` | 工作平台 | 所有项目的统一入口，可自行添加/管理项目 | `/workbench/` |
+| `projects/profile` | 个人主页 | 关于我、能力、经历与联系方式 | http://47.108.26.94:8080/profile/ |
+| `projects/workbench` | 工作平台 | 所有项目的统一入口，可自行添加/管理项目 | http://47.108.26.94:8080/workbench/ |
 
 ## 本地数据说明
 
