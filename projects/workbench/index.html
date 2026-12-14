@@ -186,13 +186,13 @@
     </div>
     <div class="auth-err" id="authErr"></div>
     <form id="loginForm">
-      <div class="field"><label>用户名</label><input id="loginUser" autocomplete="username" placeholder="请输入用户名"></div>
+      <div class="field"><label>账号（手机号）</label><input id="loginAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="请输入手机号"></div>
       <div class="field"><label>密码</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">登录</button>
     </form>
     <form id="registerForm" class="hidden">
       <div class="field"><label>用户名（2-32 位汉字/字母/数字）</label><input id="regUser" autocomplete="username" placeholder="例如：张三"></div>
-      <div class="field"><label>账号（手机号，选填）</label><input id="regAccount" placeholder="例如：13800138000"></div>
+      <div class="field"><label>账号（手机号，用于登录）</label><input id="regAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="例如：13800138000"></div>
       <div class="field"><label>密码（至少 6 位）</label><input id="regPass" type="password" autocomplete="new-password" placeholder="请设置密码"></div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">注册</button>
     </form>
@@ -327,7 +327,7 @@
       <div id="createUserBox" style="display:none;background:var(--bg);border-radius:14px;padding:18px;margin-bottom:18px">
         <div class="row2">
           <div class="field" style="margin-bottom:12px"><label>用户名（2-32 位汉字/字母/数字）</label><input id="cuUser" placeholder="例如：李四"></div>
-          <div class="field" style="margin-bottom:12px"><label>账号（手机号，选填）</label><input id="cuAccount" placeholder="例如：13800138000"></div>
+          <div class="field" style="margin-bottom:12px"><label>账号（手机号，用于登录）</label><input id="cuAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="例如：13800138000"></div>
         </div>
         <div class="row2">
           <div class="field" style="margin-bottom:12px"><label>密码（至少 6 位）</label><input id="cuPass" type="password" placeholder="初始密码"></div>
@@ -366,7 +366,7 @@
     </div>
     <div class="mbody">
       <div class="field"><label>用户名（不可修改）</label><input id="pfUser" disabled style="background:var(--bg);color:var(--muted)"></div>
-      <div class="field"><label>账号（手机号，可修改）</label><input id="pfAccount" maxlength="32" placeholder="例如：13800138000"></div>
+      <div class="field"><label>账号（手机号，可修改）</label><input id="pfAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="例如：13800138000"></div>
       <div class="field"><label>角色（由管理员设置，不可自行修改）</label><input id="pfRole" disabled style="background:var(--bg);color:var(--muted)"></div>
     </div>
     <div class="mfoot">
@@ -462,14 +462,17 @@
   });
   $("loginForm").addEventListener("submit",function(e){
     e.preventDefault();
-    api("/api/login",{method:"POST",body:{username:$("loginUser").value.trim(),password:$("loginPass").value}})
+    api("/api/login",{method:"POST",body:{account:$("loginAccount").value.trim(),password:$("loginPass").value}})
       .then(function(d){localStorage.setItem(TOKEN_KEY,d.token);enterApp()})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
   $("registerForm").addEventListener("submit",function(e){
     e.preventDefault();
-    api("/api/register",{method:"POST",body:{username:$("regUser").value.trim(),account:$("regAccount").value.trim(),password:$("regPass").value}})
-      .then(function(){toast("注册成功，请登录");document.querySelector('[data-tab="login"]').click();$("loginUser").value=$("regUser").value.trim()})
+    var ru=$("regUser").value.trim(), ra=$("regAccount").value.trim(), rp=$("regPass").value;
+    if(!/^1\d{10}$/.test(ra)){toast("账号需为 11 位手机号");return}
+    if(rp.length<6){toast("密码至少 6 位");return}
+    api("/api/register",{method:"POST",body:{username:ru,account:ra,password:rp}})
+      .then(function(){toast("注册成功，请用手机号登录");document.querySelector('[data-tab="login"]').click();$("loginAccount").value=ra})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
   function doLogout(){
@@ -507,6 +510,7 @@
   }
   $("pfSave").addEventListener("click",function(){
     var account=$("pfAccount").value.trim();
+    if(!/^1\d{10}$/.test(account)){toast("账号需为 11 位手机号");return}
     api("/api/me",{method:"PUT",body:{account:account}}).then(function(){
       currentUser.account=account;
       hide("profileOverlay");toast("账号已更新");
@@ -662,6 +666,7 @@
   $("cuSubmit").addEventListener("click",function(){
     var u=$("cuUser").value.trim(), a=$("cuAccount").value.trim(), p=$("cuPass").value, r=$("cuRole").value;
     if(!/^[\u4e00-\u9fa5A-Za-z0-9_]{2,32}$/.test(u)){toast("用户名需为 2-32 位汉字、字母、数字或下划线");return}
+    if(!/^1\d{10}$/.test(a)){toast("账号需为 11 位手机号");return}
     if(p.length<6){toast("密码至少 6 位");return}
     api("/api/users",{method:"POST",body:{username:u,account:a,password:p,role:r}})
       .then(function(){$("createUserBox").style.display="none";return api("/api/users")})

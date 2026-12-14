@@ -43,8 +43,27 @@ def uid(username):
     return r[0] if r else None
 
 print("### 准备用户 ###")
-show("注册 alice", call("POST", "/api/register", body={"username": "alice", "password": "testpass1"}))
-show("注册 bob",   call("POST", "/api/register", body={"username": "bob",   "password": "testpass2"}))
+show("注册 alice", call("POST", "/api/register", body={"username": "alice", "account": "13800002222", "password": "testpass1"}))
+show("注册 bob",   call("POST", "/api/register", body={"username": "bob",   "account": "13800003333", "password": "testpass2"}))
+
+print("\n### 手机号登录 ###")
+show("手机号登录 alice -> 成功", call("POST", "/api/login", body={"account":"13800002222","password":"testpass1"}))
+show("手机号登录 bob -> 成功", call("POST", "/api/login", body={"account":"13800003333","password":"testpass2"}))
+show("用户名登录 alice -> 应失败", call("POST", "/api/login", body={"account":"alice","password":"testpass1"}))
+show("错误密码 -> 应失败", call("POST", "/api/login", body={"account":"13800002222","password":"wrongpass"}))
+show("重复手机号注册 -> 应拒绝", call("POST", "/api/register", body={"username":"dup","account":"13800002222","password":"dup12345"}))
+# owner 兜底登录：临时替换密码哈希验证接口，测完恢复（脚本里不出现明文密码）
+_conn = sqlite3.connect(A.DB_PATH)
+_orig_hash = _conn.execute("SELECT password_hash FROM users WHERE role='owner'").fetchone()[0]
+_conn.execute("UPDATE users SET password_hash=? WHERE role='owner'", (A.hash_pw("__selftest_pw__"),))
+_conn.commit(); _conn.close()
+try:
+    show("owner 用户名兜底登录 -> 成功", call("POST", "/api/login", body={"account":"owner","password":"__selftest_pw__"}))
+    show("owner 空账号登录 -> 应失败", call("POST", "/api/login", body={"account":"","password":"__selftest_pw__"}))
+finally:
+    _conn = sqlite3.connect(A.DB_PATH)
+    _conn.execute("UPDATE users SET password_hash=? WHERE role='owner'", (_orig_hash,))
+    _conn.commit(); _conn.close()
 
 ot = token_for("owner")
 at = token_for("alice")
@@ -89,14 +108,15 @@ show("bob 改自己账号", call("PUT", "/api/me", bt, {"account": "13800001111"
 print("\n### 新增：汉字用户名 + 账号字段 ###")
 show("owner 创建汉字用户名用户", call("POST", "/api/users", ot, {"username":"张三","account":"13900002222","password":"zhang123","role":"user"}))
 show("注册汉字用户名", call("POST", "/api/register", body={"username":"李四","account":"13700003333","password":"lisi1234"}))
-show("单字用户名 -> 拒绝", call("POST", "/api/register", body={"username":"王","password":"wang1234"}))
+show("单字用户名 -> 拒绝", call("POST", "/api/register", body={"username":"王","account":"13700004444","password":"wang1234"}))
+show("非法手机号注册 -> 拒绝", call("POST", "/api/register", body={"username":"陈六","account":"12345","password":"chen1234"}))
 
 print("\n### 新增：管理员主动创建用户 ###")
 show("admin(alice) 创建普通用户 carol（带手机号）", call("POST", "/api/users", at, {"username":"carol","account":"13600004444","password":"carol123","role":"user"}))
-show("admin(alice) 想创建管理员 -> 拒绝", call("POST", "/api/users", at, {"username":"dave","password":"dave1234","role":"admin"}))
-show("admin(alice) 想创建 owner -> 拒绝", call("POST", "/api/users", at, {"username":"eve","password":"eve12345","role":"owner"}))
-show("owner 创建管理员 frank", call("POST", "/api/users", ot, {"username":"frank","password":"frank123","role":"admin"}))
-show("owner 想创建 owner -> 拒绝", call("POST", "/api/users", ot, {"username":"grant","password":"grant123","role":"owner"}))
+show("admin(alice) 想创建管理员 -> 拒绝", call("POST", "/api/users", at, {"username":"dave","account":"13500006666","password":"dave1234","role":"admin"}))
+show("admin(alice) 想创建 owner -> 拒绝", call("POST", "/api/users", at, {"username":"eve","account":"13500007777","password":"eve12345","role":"owner"}))
+show("owner 创建管理员 frank", call("POST", "/api/users", ot, {"username":"frank","account":"13500005555","password":"frank123","role":"admin"}))
+show("owner 想创建 owner -> 拒绝", call("POST", "/api/users", ot, {"username":"grant","account":"13500008888","password":"grant123","role":"owner"}))
 
 print("\n### 新增：改自己密码 ###")
 show("bob 改自己密码（错原密码）", call("POST", "/api/change-password", bt, {"old_password":"wrong","new_password":"newpass1"}))

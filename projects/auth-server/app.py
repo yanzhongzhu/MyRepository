@@ -208,6 +208,18 @@ def require_role(*roles):
     return deco
 
 # ================= 认证 =================
+def account_error(account, exclude_id=None):
+    """校验账号（手机号）：必填、11 位手机号、唯一。返回错误信息或 None。"""
+    account = str(account or "").strip()
+    if not account:
+        return "账号（手机号）不能为空"
+    if len(account) != 11 or not account.isdigit() or not account.startswith("1"):
+        return "账号需为 11 位手机号"
+    row = db().execute("SELECT id FROM users WHERE account=?", (account,)).fetchone()
+    if row and row["id"] != exclude_id:
+        return "该手机号已被使用"
+    return None
+
 @app.post("/api/register")
 def register():
     data = request.get_json(silent=True) or {}
@@ -221,6 +233,9 @@ def register():
         return jsonify({"error": "用户名需为 2-32 位汉字、字母、数字或下划线"}), 400
     if len(password) < 6:
         return jsonify({"error": "密码至少 6 位"}), 400
+    err = account_error(account)
+    if err:
+        return jsonify({"error": err}), 400
     if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
         return jsonify({"error": "用户名已存在"}), 409
     t = now_str()
@@ -234,14 +249,18 @@ def register():
 @app.post("/api/login")
 def login():
     data = request.get_json(silent=True) or {}
-    username = str(data.get("username", "")).strip()
+    # 登录统一使用账号（手机号）；兼容旧字段 username
+    account = str(data.get("account", data.get("username", ""))).strip()
     password = str(data.get("password", ""))
-    u = db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    u = db().execute("SELECT * FROM users WHERE account=? AND account!=''", (account,)).fetchone()
+    # 安全兜底：所有者尚未绑定手机号时，允许用用户名 owner 登录，避免把自己锁在外面
+    if not u and account == OWNER_USERNAME:
+        u = db().execute("SELECT * FROM users WHERE username=? AND role='owner'", (OWNER_USERNAME,)).fetchone()
     if not u or not check_pw(password, u["password_hash"]):
-        return jsonify({"error": "用户名或密码错误"}), 401
+        return jsonify({"error": "账号或密码错误"}), 401
     if u["disabled"]:
         return jsonify({"error": "账号已被禁用，请联系管理员"}), 403
-    audit(username, "login", detail="登录成功")
+    audit(u["username"], "login", detail="登录成功")
     return jsonify({"token": make_token(u), "user": row_user(u)})
 
 @app.get("/api/me")
@@ -255,9 +274,10 @@ def update_me():
     """编辑自己的账号（手机号）；用户名与角色不可自行改动"""
     data = request.get_json(silent=True) or {}
     account = str(data.get("account", "")).strip()
-    if len(account) > 32:
-        return jsonify({"error": "账号最多 32 个字符"}), 400
     u = g.current_user
+    err = account_error(account, exclude_id=u["id"])
+    if err:
+        return jsonify({"error": err}), 400
     db().execute("UPDATE users SET account=?, updated_at=? WHERE id=?",
                  (account, now_str(), u["id"]))
     db().commit()
@@ -315,6 +335,9 @@ def create_user():
         return jsonify({"error": "只有所有者能创建管理员"}), 403
     if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
         return jsonify({"error": "用户名已存在"}), 409
+    err = account_error(account)
+    if err:
+        return jsonify({"error": err}), 400
 
     t = now_str()
     cur = db().execute(
