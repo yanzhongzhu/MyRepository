@@ -83,4 +83,17 @@ print("\n### 审计日志（仅 owner） ###")
 show("owner 读审计日志", call("GET", "/api/audit", ot))
 show("admin 读审计日志 -> 拒绝", call("GET", "/api/audit", at))
 
+print("\n### 新增：编辑自己资料 ###")
+show("bob 改自己显示名", call("PUT", "/api/me", bt, {"display_name": "鲍勃"}))
+
+print("\n### 新增：管理员主动创建用户 ###")
+show("admin(alice) 创建普通用户 carol", call("POST", "/api/users", at, {"username":"carol","password":"carol123","role":"user"}))
+show("admin(alice) 想创建管理员 -> 拒绝", call("POST", "/api/users", at, {"username":"dave","password":"dave1234","role":"admin"}))
+show("admin(alice) 想创建 owner -> 拒绝", call("POST", "/api/users", at, {"username":"eve","password":"eve12345","role":"owner"}))
+show("owner 创建管理员 frank", call("POST", "/api/users", ot, {"username":"frank","password":"frank123","role":"admin"}))
+show("owner 想创建 owner -> 拒绝", call("POST", "/api/users", ot, {"username":"grant","password":"grant123","role":"owner"}))
+
+print("\n### 新增：改自己密码 ###")
+show("bob 改自己密码（错原密码）", call("POST", "/api/change-password", bt, {"old_password":"wrong","new_password":"newpass1"}))
+
 print("\nDONE")

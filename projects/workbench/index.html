@@ -40,8 +40,18 @@
   .icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s;color:var(--muted)}
   .icon-btn:hover{border-color:var(--accent);color:var(--accent)}
   .icon-btn svg{width:17px;height:17px;fill:currentColor}
+  .user-wrap{position:relative}
   .userbox{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px 5px 5px;border:1px solid var(--line);border-radius:24px;background:#fff;transition:.2s}
   .userbox:hover{border-color:var(--accent)}
+  .user-menu{position:absolute;right:0;top:calc(100% + 10px);width:190px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-h);padding:6px;display:none;z-index:80}
+  .user-menu.show{display:block}
+  .um-head{font-size:12px;color:var(--muted);padding:8px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;background:transparent;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;transition:.15s;text-align:left}
+  .user-menu button:hover{background:var(--bg);color:var(--accent)}
+  .user-menu button svg{width:16px;height:16px;fill:currentColor}
+  .user-menu button.danger{color:#dc2626}
+  .user-menu button.danger:hover{background:#fff0ed}
+  .um-divider{height:1px;background:var(--line);margin:4px 0}
   .uavatar{width:30px;height:30px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
   .uname{font-size:13px;font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .role-mini{font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px}
@@ -203,14 +213,20 @@
         <button class="btn btn-primary hidden" id="addBtn">
           <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>添加项目
         </button>
-        <div class="userbox" id="userbox">
-          <div class="uavatar" id="uavatar">?</div>
-          <div class="uname" id="uname">—</div>
-          <span class="role-mini" id="urole">—</span>
+        <div class="user-wrap">
+          <div class="userbox" id="userbox">
+            <div class="uavatar" id="uavatar">?</div>
+            <div class="uname" id="uname">—</div>
+            <span class="role-mini" id="urole">—</span>
+          </div>
+          <div class="user-menu" id="userMenu">
+            <div class="um-head" id="umHead">—</div>
+            <button data-menu="profile"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>编辑资料</button>
+            <button data-menu="password"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v3H4v10h16V12h-1V9a7 7 0 0 0-7-7zm-5 10V9a5 5 0 0 1 10 0v3H7z"/></svg>修改密码</button>
+            <div class="um-divider"></div>
+            <button data-menu="logout" class="danger"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v3H3v4h7v3zm9-12h-6v2h6v10h-6v2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/></svg>退出登录</button>
+          </div>
         </div>
-        <button class="icon-btn" id="logoutBtn" title="退出登录">
-          <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v3H3v4h7v3zm9-12h-6v2h6v10h-6v2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/></svg>
-        </button>
       </div>
     </div>
   </nav>
@@ -302,7 +318,29 @@
       </button>
     </div>
     <div class="mbody">
-      <p id="userHint" style="font-size:13px;color:var(--muted);margin-bottom:16px"></p>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px">
+        <p id="userHint" style="font-size:13px;color:var(--muted);margin:0"></p>
+        <button class="btn btn-primary" id="addUserBtn" style="flex:0 0 auto">
+          <svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>新增用户
+        </button>
+      </div>
+      <div id="createUserBox" style="display:none;background:var(--bg);border-radius:14px;padding:18px;margin-bottom:18px">
+        <div class="row2">
+          <div class="field" style="margin-bottom:12px"><label>用户名（3-32 位字母数字）</label><input id="cuUser" placeholder="例如：lisi"></div>
+          <div class="field" style="margin-bottom:12px"><label>显示名</label><input id="cuName" placeholder="例如：李四"></div>
+        </div>
+        <div class="row2">
+          <div class="field" style="margin-bottom:12px"><label>密码（至少 6 位）</label><input id="cuPass" type="password" placeholder="初始密码"></div>
+          <div class="field" style="margin-bottom:12px"><label>角色</label><select id="cuRole">
+            <option value="user">普通用户</option>
+            <option value="admin" id="cuRoleAdmin">管理员（仅所有者可创建）</option>
+          </select></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button class="btn btn-ghost" id="cuCancel">取消</button>
+          <button class="btn btn-primary" id="cuSubmit">创建</button>
+        </div>
+      </div>
       <table class="utable">
         <thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="userRows"></tbody>
@@ -314,6 +352,46 @@
           <button class="btn btn-primary" id="resetPwBtn">重置</button>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑资料弹窗 -->
+<div class="overlay" id="profileOverlay">
+  <div class="modal" style="max-width:440px">
+    <div class="mhead"><h3>编辑资料</h3>
+      <button class="icon-btn" data-close="profileOverlay" style="border:none">
+        <svg viewBox="0 0 24 24"><path d="m19 6.4-1.4-1.4L12 11.6 6.4 6 5 7.4 10.6 13 5 18.6 6.4 20 12 14.4 17.6 20 19 18.6 13.4 13 19 6.4z"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <div class="field"><label>用户名（不可修改）</label><input id="pfUser" disabled style="background:var(--bg);color:var(--muted)"></div>
+      <div class="field"><label>显示名</label><input id="pfName" maxlength="32" placeholder="你的名字/昵称"></div>
+      <div class="field"><label>角色（由管理员设置，不可自行修改）</label><input id="pfRole" disabled style="background:var(--bg);color:var(--muted)"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-ghost" data-close="profileOverlay">取消</button>
+      <button class="btn btn-primary" id="pfSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div class="overlay" id="passwordOverlay">
+  <div class="modal" style="max-width:440px">
+    <div class="mhead"><h3>修改密码</h3>
+      <button class="icon-btn" data-close="passwordOverlay" style="border:none">
+        <svg viewBox="0 0 24 24"><path d="m19 6.4-1.4-1.4L12 11.6 6.4 6 5 7.4 10.6 13 5 18.6 6.4 20 12 14.4 17.6 20 19 18.6 13.4 13 19 6.4z"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <div class="field"><label>原密码</label><input id="pwOld" type="password" placeholder="请输入当前密码"></div>
+      <div class="field"><label>新密码（至少 6 位）</label><input id="pwNew" type="password" placeholder="请输入新密码"></div>
+      <div class="field"><label>确认新密码</label><input id="pwNew2" type="password" placeholder="再次输入新密码"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-ghost" data-close="passwordOverlay">取消</button>
+      <button class="btn btn-primary" id="pwSave">确认修改</button>
     </div>
   </div>
 </div>
@@ -394,9 +472,61 @@
       .then(function(){toast("注册成功，请登录");document.querySelector('[data-tab="login"]').click();$("loginUser").value=$("regUser").value.trim()})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
-  $("logoutBtn").addEventListener("click",function(){
+  function doLogout(){
     localStorage.removeItem(TOKEN_KEY);currentUser=null;
     $("app").classList.add("hidden");$("authPage").style.display="flex";
+    $("userMenu").classList.remove("show");
+  }
+
+  // 用户下拉菜单
+  $("userbox").addEventListener("click",function(e){
+    e.stopPropagation();
+    var menu=$("userMenu");
+    $("umHead").textContent=(currentUser?currentUser.username:"");
+    menu.classList.toggle("show");
+  });
+  document.addEventListener("click",function(){
+    $("userMenu").classList.remove("show");
+  });
+  $("userMenu").addEventListener("click",function(e){
+    e.stopPropagation();
+    var b=e.target.closest("[data-menu]");if(!b)return;
+    $("userMenu").classList.remove("show");
+    var action=b.dataset.menu;
+    if(action==="logout"){doLogout()}
+    else if(action==="profile"){openProfile()}
+    else if(action==="password"){openPassword()}
+  });
+
+  // 编辑资料
+  function openProfile(){
+    $("pfUser").value=currentUser.username;
+    $("pfName").value=currentUser.display_name||"";
+    $("pfRole").value=ROLE_LABEL[currentUser.role]||currentUser.role;
+    show("profileOverlay");
+  }
+  $("pfSave").addEventListener("click",function(){
+    var name=$("pfName").value.trim();
+    if(!name){toast("显示名不能为空");return}
+    api("/api/me",{method:"PUT",body:{display_name:name}}).then(function(){
+      currentUser.display_name=name;
+      $("uavatar").textContent=name.charAt(0).toUpperCase();
+      $("uname").textContent=name;
+      $("hiText").textContent=(currentUser.role==="owner"?"👋 欢迎回来，主人":"👋 你好，"+name);
+      hide("profileOverlay");toast("资料已更新");
+    }).catch(function(err){toast(err.message)});
+  });
+
+  // 修改密码
+  function openPassword(){$("pwOld").value="";$("pwNew").value="";$("pwNew2").value="";show("passwordOverlay")}
+  $("pwSave").addEventListener("click",function(){
+    var old=$("pwOld").value, nw=$("pwNew").value, nw2=$("pwNew2").value;
+    if(!old||!nw){toast("请填写完整");return}
+    if(nw.length<6){toast("新密码至少 6 位");return}
+    if(nw!==nw2){toast("两次输入的密码不一致");return}
+    api("/api/change-password",{method:"POST",body:{old_password:old,new_password:nw}}).then(function(){
+      hide("passwordOverlay");toast("密码已修改");
+    }).catch(function(err){toast(err.message)});
   });
 
   function enterApp(){
@@ -519,19 +649,38 @@
   // ---------- 用户管理 ----------
   $("userManageBtn").addEventListener("click",openUsers);
   function openUsers(){
-    $("userHint").textContent=isOwner()?"你是所有者，可任命/撤销管理员，管理所有账号。你的账号受保护，任何人无法改动。":"你是管理员，可管理普通用户与项目；所有者账号与管理员账号不可被你改动，也不能任命新管理员。";
+    $("userHint").textContent=isOwner()?"你是所有者，可新增用户、任命/撤销管理员，管理所有账号。你的账号受保护，任何人无法改动。":"你是管理员，可新增普通用户、管理普通用户与项目；所有者和其它管理员账号不可被你改动，也不能创建/任命管理员。";
     $("resetPwBox").style.display=isOwner()?"block":"none";
+    $("cuRoleAdmin").style.display=isOwner()?"":"none";
+    $("createUserBox").style.display="none";
+    $("cuUser").value="";$("cuName").value="";$("cuPass").value="";$("cuRole").value="user";
     api("/api/users").then(function(d){renderUsers(d.users)}).then(function(){show("userOverlay")}).catch(function(err){toast(err.message)});
   }
+
+  // 新增用户
+  $("addUserBtn").addEventListener("click",function(){
+    $("createUserBox").style.display=$("createUserBox").style.display==="none"?"block":"none";
+    if($("createUserBox").style.display==="block")$("cuUser").focus();
+  });
+  $("cuCancel").addEventListener("click",function(){$("createUserBox").style.display="none"});
+  $("cuSubmit").addEventListener("click",function(){
+    var u=$("cuUser").value.trim().toLowerCase(), n=$("cuName").value.trim(), p=$("cuPass").value, r=$("cuRole").value;
+    if(!/^[a-z0-9]{3,32}$/.test(u)){toast("用户名需为 3-32 位字母或数字");return}
+    if(p.length<6){toast("密码至少 6 位");return}
+    api("/api/users",{method:"POST",body:{username:u,display_name:n,password:p,role:r}})
+      .then(function(){$("createUserBox").style.display="none";return api("/api/users")})
+      .then(function(d){renderUsers(d.users);toast("用户已创建")})
+      .catch(function(err){toast(err.message)});
+  });
   function renderUsers(users){
     $("userRows").innerHTML=users.map(function(u){
       var isSelfOwner=u.role==="owner"||u.username==="owner";
       var locked=isSelfOwner||(currentUser.role==="admin"&&u.role==="admin");
+      var adminOption=isOwner()?'<option value="admin"'+(u.role==="admin"?" selected":"")+'>管理员</option>':'';
       var roleCell=locked
         ? '<span class="lock">🔒 '+ROLE_LABEL[u.role]+'</span>'
         : '<select class="role-sel" data-uid="'+u.id+'" data-role="'+u.role+'">'+
-            '<option value="user"'+(u.role==="user"?" selected":"")+'>普通用户</option>'+
-            '<option value="admin"'+(u.role==="admin"?" selected":"")+'>管理员</option>'+
+            '<option value="user"'+(u.role==="user"?" selected":"")+'>普通用户</option>'+adminOption+
           '</select>';
       var actions=locked?'<span style="color:#9ca3af;font-size:12px">受保护</span>':
         '<span class="action-link" data-toggle="'+u.id+'" data-disabled="'+(u.disabled?1:0)+'">'+(u.disabled?"启用":"禁用")+'</span>'+
@@ -571,7 +720,7 @@
     var c=e.target.closest("[data-close]");if(c)hide(c.dataset.close);
     if(e.target.classList.contains("overlay"))hide(e.target.id);
   });
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){hide("editOverlay");hide("delOverlay");hide("userOverlay")}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){hide("editOverlay");hide("delOverlay");hide("userOverlay");hide("profileOverlay");hide("passwordOverlay");$("userMenu").classList.remove("show")}});
 
   $("year").textContent=new Date().getFullYear();
 

@@ -218,6 +218,23 @@ def login():
 def me():
     return jsonify({"user": row_user(g.current_user)})
 
+@app.put("/api/me")
+@require_auth
+def update_me():
+    """编辑自己的资料（仅显示名；用户名与角色不可自行改动）"""
+    data = request.get_json(silent=True) or {}
+    display = str(data.get("display_name", "")).strip()
+    if not display:
+        return jsonify({"error": "显示名不能为空"}), 400
+    if len(display) > 32:
+        return jsonify({"error": "显示名最多 32 个字符"}), 400
+    u = g.current_user
+    db().execute("UPDATE users SET display_name=?, updated_at=? WHERE id=?",
+                 (display, now_str(), u["id"]))
+    db().commit()
+    audit(u["username"], "update_profile", u["username"], f"显示名改为 {display}")
+    return jsonify({"ok": True})
+
 @app.post("/api/change-password")
 @require_auth
 def change_password():
@@ -241,6 +258,43 @@ def change_password():
 def list_users():
     rows = db().execute("SELECT * FROM users ORDER BY id").fetchall()
     return jsonify({"users": [row_user(r) for r in rows]})
+
+@app.post("/api/users")
+@require_role("owner", "admin")
+def create_user():
+    """管理员/所有者主动创建用户。admin 只能建普通用户，owner 可建普通用户或管理员。"""
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip().lower()
+    password = str(data.get("password", ""))
+    display = str(data.get("display_name", "")).strip()
+    role = str(data.get("role", "user"))
+    actor = g.current_user
+
+    if username == OWNER_USERNAME:
+        return jsonify({"error": "该用户名已被保留"}), 400
+    if not (3 <= len(username) <= 32) or not username.isalnum():
+        return jsonify({"error": "用户名需为 3-32 位字母或数字"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "密码至少 6 位"}), 400
+    if role not in ("user", "admin"):
+        return jsonify({"error": "无效角色"}), 400
+    # 不能创建所有者
+    if role == "owner":
+        return jsonify({"error": "不能创建所有者账号"}), 403
+    # 管理员不能创建管理员
+    if actor["role"] == "admin" and role == "admin":
+        return jsonify({"error": "只有所有者能创建管理员"}), 403
+    if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+        return jsonify({"error": "用户名已存在"}), 409
+
+    t = now_str()
+    cur = db().execute(
+        "INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+        (username, hash_pw(password), role, display or username, t, t))
+    db().commit()
+    audit(actor["username"], "create_user", username, f"创建用户，角色 {role}")
+    return jsonify({"ok": True, "user": row_user(
+        db().execute("SELECT * FROM users WHERE id=?", (cur.lastrowid,)).fetchone())}), 201
 
 @app.post("/api/users/<int:uid>/role")
 @require_role("owner", "admin")

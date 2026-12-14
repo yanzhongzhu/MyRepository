@@ -37,8 +37,10 @@ gunicorn --bind 127.0.0.1:5001 --workers 2 wsgi:app
 | POST | /api/register | 公开 | 注册为普通用户 |
 | POST | /api/login | 公开 | 登录，返回 JWT |
 | GET | /api/me | 登录 | 当前用户信息 |
+| PUT | /api/me | 登录 | 编辑自己资料（显示名） |
 | POST | /api/change-password | 登录 | 改自己密码 |
 | GET | /api/users | owner/admin | 用户列表 |
+| POST | /api/users | owner/admin | 新增用户（admin 只能建普通用户，owner 可建管理员） |
 | POST | /api/users/\<id\>/role | owner/admin | 改角色 |
 | POST | /api/users/\<id\>/status | owner/admin | 禁用/启用 |
 | DELETE | /api/users/\<id\> | owner/admin | 删除用户 |
