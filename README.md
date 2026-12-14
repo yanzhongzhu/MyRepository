@@ -6,43 +6,45 @@
 
 ```
 MyRepository/
-├── projects/              # 所有项目都放在这里，每个项目一个子目录
-│   ├── profile/           # 个人主页（自我介绍页）
-│   │   ├── index.html
-│   │   └── avatar.svg
-│   └── workbench/         # 工作平台（项目的统一入口与管理台）
-│       └── index.html
-├── .github/workflows/     # 自动部署脚本
-└── README.md              # 本说明
+├── projects/                  # 所有项目都放在这里，每个项目一个子目录
+│   ├── profile/               # 个人主页（自我介绍页）
+│   ├── workbench/             # 工作平台（带三级权限的项目入口与管理台）
+│   └── auth-server/           # 权限后端（Flask + SQLite + JWT）
+├── .github/workflows/         # 自动部署脚本
+└── README.md                  # 本说明
 ```
-
-## 如何新增一个项目
-
-1. 在 `projects/` 下新建一个目录，例如 `projects/my-new-project/`
-2. 把项目文件放进去，入口文件命名为 `index.html`
-3. 更新本 README 的「项目清单」
-4. 提交并推送，自动部署脚本会识别新目录并部署
 
 ## 项目清单
 
-| 目录 | 项目 | 说明 | 在线地址 |
-|------|------|------|----------|
-| `projects/profile` | 个人主页 | 关于我、能力、经历与联系方式 | http://47.108.26.94:8080/profile/ |
-| `projects/workbench` | 工作平台 | 所有项目的统一入口，可自行添加/管理项目 | http://47.108.26.94:8080/workbench/ |
+| 目录 | 项目 | 在线地址 |
+|------|------|----------|
+| `projects/profile` | 个人主页 | http://47.108.26.94:8080/profile/ |
+| `projects/workbench` | 工作平台（需登录） | http://47.108.26.94:8080/workbench/ |
+| `projects/auth-server` | 权限后端 API | http://47.108.26.94:8080/api/health |
 
-## 本地数据说明
+## 工作平台权限模型（三级）
 
-工作平台的项目数据保存在浏览器 localStorage 中（key: `bbj_workbench_projects_v1`），
-不随代码提交。请定期在页面右上角导出 JSON 备份。
+| 角色 | 权限 | 谁能任命 |
+|------|------|----------|
+| **owner 所有者** | 最高权限，管理一切；账号被代码层锁死，任何人无法改动/降级/删除 | 系统内置，唯一 |
+| **admin 系统管理员** | 较高权限，可管理普通用户与所有项目，可接手权限控制 | 仅所有者 |
+| **user 普通用户** | 只有使用权，浏览/打开项目，不能改项目或权限 | 自助注册，或管理员/所有者指定 |
+
+铁律：所有者账号不可被除自己外的任何人改动；管理员不能任命管理员、不能动所有者和其它管理员账号。
+
+初始所有者账号：`owner`（首次启动自动生成密码，见 auth-server/README.md）。
+
+## 如何新增一个项目
+
+1. 在 `projects/` 下新建目录，例如 `projects/my-new-project/`，入口文件命名 `index.html`
+2. 更新本 README 的项目清单
+3. 提交推送；静态项目由自动部署脚本处理，后端项目参考 auth-server 的部署方式
 
 ## 部署
 
-`.github/workflows/deploy.yml` 会在推送到 `main` 后，把 `projects/` 下每个子目录
-部署到服务器 `/opt/web-repo/<项目名>/`，并配置 nginx 访问路径。
+- 静态站点：`.github/workflows/deploy.yml` 推送到 `main` 后部署 `projects/` 各子目录到 `/opt/web-repo/<项目名>/`
+- 后端服务：见 `projects/auth-server/README.md`
+- 统一走 8080 nginx 网关；API 通过 `/api/` 反代到本地 5001
 
-需要在 GitHub 仓库 Settings → Secrets and variables → Actions 中配置：
-
-- `SERVER_HOST`：服务器 IP
-- `SERVER_USER`：SSH 用户
-- `SERVER_SSH_KEY`：SSH 私钥
-- `SERVER_PORT`：SSH 端口（可选，默认 22）
+GitHub Actions 部署需在仓库 Settings → Secrets and variables → Actions 配置：
+`SERVER_HOST` / `SERVER_USER` / `SERVER_SSH_KEY` / `SERVER_PORT`（可选）。

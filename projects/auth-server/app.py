@@ -1,0 +1,433 @@
+# -*- coding: utf-8 -*-
+"""
+钵钵鸡工作平台 - 权限后端
+Flask + SQLite + JWT + bcrypt
+
+三级角色：
+  owner  所有者（唯一，最高权限，账号不可被任何人改动）
+  admin  系统管理员（较高权限，可管理普通用户与项目，不可任命管理员、不可动所有者）
+  user   普通用户（只有使用权）
+"""
+import os
+import sqlite3
+import secrets
+import functools
+import datetime
+from flask import Flask, request, jsonify, g
+import bcrypt
+import jwt
+
+# ---------------- 配置 ----------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get("AUTH_DATA_DIR", BASE_DIR)
+DB_PATH = os.path.join(DATA_DIR, "auth.db")
+SECRET_FILE = os.path.join(DATA_DIR, ".secret_key")
+
+# 持久化 secret，保证重启后 token 仍然有效
+def load_secret():
+    if os.path.exists(SECRET_FILE):
+        with open(SECRET_FILE, "r") as f:
+            s = f.read().strip()
+            if s:
+                return s
+    s = secrets.token_hex(32)
+    with open(SECRET_FILE, "w") as f:
+        f.write(s)
+    return s
+
+SECRET_KEY = os.environ.get("AUTH_SECRET_KEY") or load_secret()
+TOKEN_TTL = 7 * 24 * 3600  # 7 天
+
+app = Flask(__name__)
+
+OWNER_USERNAME = "owner"
+ROLES = ("owner", "admin", "user")
+
+# ---------------- 数据库 ----------------
+def db():
+    if "db" not in g:
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        g.db = conn
+    return g.db
+
+@app.teardown_appcontext
+def close_db(_exc):
+    conn = g.pop("db", None)
+    if conn:
+        conn.close()
+
+def init_db():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            display_name TEXT DEFAULT '',
+            disabled INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS projects (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            cat TEXT DEFAULT '未分类',
+            description TEXT DEFAULT '',
+            icon TEXT DEFAULT '🚀',
+            status TEXT DEFAULT 'active',
+            color TEXT DEFAULT 'orange',
+            link TEXT DEFAULT '',
+            tags TEXT DEFAULT '[]',
+            updated_at INTEGER NOT NULL,
+            created_by INTEGER,
+            FOREIGN KEY(created_by) REFERENCES users(id)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            action TEXT NOT NULL,
+            target TEXT DEFAULT '',
+            detail TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+def now_str():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+def audit(actor, action, target="", detail=""):
+    db().execute(
+        "INSERT INTO audit_log(actor,action,target,detail,created_at) VALUES(?,?,?,?,?)",
+        (actor, action, target, detail, now_str()))
+
+# ---------------- 工具 ----------------
+def hash_pw(pw):
+    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+def check_pw(pw, hashed):
+    try:
+        return bcrypt.checkpw(pw.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
+        return False
+
+def make_token(user):
+    payload = {
+        "uid": user["id"],
+        "username": user["username"],
+        "role": user["role"],
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(seconds=TOKEN_TTL),
+        "iat": datetime.datetime.utcnow(),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
+
+def row_user(r):
+    return {
+        "id": r["id"], "username": r["username"], "role": r["role"],
+        "display_name": r["display_name"], "disabled": bool(r["disabled"]),
+        "created_at": r["created_at"],
+    }
+
+def get_current_user():
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        return None, None
+    token = auth.split(" ", 1)[1].strip()
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        return None, "登录已过期，请重新登录"
+    except Exception:
+        return None, "无效的登录凭证"
+    u = db().execute("SELECT * FROM users WHERE id=?", (payload["uid"],)).fetchone()
+    if not u:
+        return None, "账号不存在"
+    if u["disabled"]:
+        return None, "账号已被禁用"
+    return u, None
+
+def require_auth(fn):
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        u, err = get_current_user()
+        if err:
+            return jsonify({"error": err}), 401
+        g.current_user = u
+        return fn(*a, **kw)
+    return wrapper
+
+def require_role(*roles):
+    def deco(fn):
+        @functools.wraps(fn)
+        @require_auth
+        def wrapper(*a, **kw):
+            if g.current_user["role"] not in roles:
+                return jsonify({"error": "权限不足"}), 403
+            return fn(*a, **kw)
+        return wrapper
+    return deco
+
+# ================= 认证 =================
+@app.post("/api/register")
+def register():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip().lower()
+    password = str(data.get("password", ""))
+    display = str(data.get("display_name", "")).strip()
+    # 所有者账号名保留，禁止注册
+    if username == OWNER_USERNAME:
+        return jsonify({"error": "该用户名已被保留"}), 400
+    if not (3 <= len(username) <= 32) or not username.isalnum():
+        return jsonify({"error": "用户名需为 3-32 位字母或数字"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "密码至少 6 位"}), 400
+    if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+        return jsonify({"error": "用户名已存在"}), 409
+    t = now_str()
+    cur = db().execute(
+        "INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+        (username, hash_pw(password), "user", display or username, t, t))
+    db().commit()
+    audit(username, "register", username, "自助注册为普通用户")
+    return jsonify({"ok": True, "message": "注册成功，等待管理员分配权限"}), 201
+
+@app.post("/api/login")
+def login():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", "")).strip().lower()
+    password = str(data.get("password", ""))
+    u = db().execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    if not u or not check_pw(password, u["password_hash"]):
+        return jsonify({"error": "用户名或密码错误"}), 401
+    if u["disabled"]:
+        return jsonify({"error": "账号已被禁用，请联系管理员"}), 403
+    audit(username, "login", detail="登录成功")
+    return jsonify({"token": make_token(u), "user": row_user(u)})
+
+@app.get("/api/me")
+@require_auth
+def me():
+    return jsonify({"user": row_user(g.current_user)})
+
+@app.post("/api/change-password")
+@require_auth
+def change_password():
+    data = request.get_json(silent=True) or {}
+    old = str(data.get("old_password", ""))
+    new = str(data.get("new_password", ""))
+    u = g.current_user
+    if not check_pw(old, u["password_hash"]):
+        return jsonify({"error": "原密码错误"}), 400
+    if len(new) < 6:
+        return jsonify({"error": "新密码至少 6 位"}), 400
+    db().execute("UPDATE users SET password_hash=?, updated_at=? WHERE id=?",
+                 (hash_pw(new), now_str(), u["id"]))
+    db().commit()
+    audit(u["username"], "change_password", u["username"], "修改自己的密码")
+    return jsonify({"ok": True})
+
+# ================= 用户管理 =================
+@app.get("/api/users")
+@require_role("owner", "admin")
+def list_users():
+    rows = db().execute("SELECT * FROM users ORDER BY id").fetchall()
+    return jsonify({"users": [row_user(r) for r in rows]})
+
+@app.post("/api/users/<int:uid>/role")
+@require_role("owner", "admin")
+def set_role(uid):
+    data = request.get_json(silent=True) or {}
+    role = str(data.get("role", ""))
+    actor = g.current_user
+    target = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not target:
+        return jsonify({"error": "用户不存在"}), 404
+    if role not in ROLES:
+        return jsonify({"error": "无效角色"}), 400
+
+    # 铁律 1：任何人都不能改动所有者账号的角色
+    if target["role"] == "owner" or target["username"] == OWNER_USERNAME:
+        return jsonify({"error": "所有者账号不可被改动"}), 403
+    # 铁律 2：不能把任何人提升为所有者
+    if role == "owner":
+        return jsonify({"error": "不能授予所有者权限"}), 403
+    # 铁律 3：管理员不能任命管理员，只能管理普通用户
+    if actor["role"] == "admin" and role == "admin":
+        return jsonify({"error": "只有所有者能任命管理员"}), 403
+    # 管理员不能操作其他管理员
+    if actor["role"] == "admin" and target["role"] == "admin":
+        return jsonify({"error": "无权操作管理员账号"}), 403
+
+    db().execute("UPDATE users SET role=?, updated_at=? WHERE id=?", (role, now_str(), uid))
+    db().commit()
+    audit(actor["username"], "set_role", target["username"], f"角色改为 {role}")
+    return jsonify({"ok": True})
+
+@app.post("/api/users/<int:uid>/status")
+@require_role("owner", "admin")
+def set_status(uid):
+    data = request.get_json(silent=True) or {}
+    disabled = 1 if data.get("disabled") else 0
+    actor = g.current_user
+    target = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not target:
+        return jsonify({"error": "用户不存在"}), 404
+    if target["role"] == "owner" or target["username"] == OWNER_USERNAME:
+        return jsonify({"error": "所有者账号不可被禁用"}), 403
+    if actor["role"] == "admin" and target["role"] == "admin":
+        return jsonify({"error": "无权操作管理员账号"}), 403
+
+    db().execute("UPDATE users SET disabled=?, updated_at=? WHERE id=?", (disabled, now_str(), uid))
+    db().commit()
+    audit(actor["username"], "set_status", target["username"], "禁用" if disabled else "启用")
+    return jsonify({"ok": True})
+
+@app.delete("/api/users/<int:uid>")
+@require_role("owner", "admin")
+def delete_user(uid):
+    actor = g.current_user
+    target = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not target:
+        return jsonify({"error": "用户不存在"}), 404
+    if target["role"] == "owner" or target["username"] == OWNER_USERNAME:
+        return jsonify({"error": "所有者账号不可被删除"}), 403
+    if actor["role"] == "admin" and target["role"] == "admin":
+        return jsonify({"error": "无权删除管理员账号"}), 403
+
+    db().execute("DELETE FROM users WHERE id=?", (uid,))
+    db().commit()
+    audit(actor["username"], "delete_user", target["username"], "删除用户")
+    return jsonify({"ok": True})
+
+@app.post("/api/users/<int:uid>/reset-password")
+@require_role("owner")
+def reset_password(uid):
+    """仅所有者可重置他人密码"""
+    data = request.get_json(silent=True) or {}
+    new = str(data.get("new_password", ""))
+    actor = g.current_user
+    target = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not target:
+        return jsonify({"error": "用户不存在"}), 404
+    if target["role"] == "owner" or target["username"] == OWNER_USERNAME:
+        return jsonify({"error": "请使用自己的密码修改功能"}), 403
+    if len(new) < 6:
+        return jsonify({"error": "新密码至少 6 位"}), 400
+    db().execute("UPDATE users SET password_hash=?, updated_at=? WHERE id=?",
+                 (hash_pw(new), now_str(), uid))
+    db().commit()
+    audit(actor["username"], "reset_password", target["username"], "重置密码")
+    return jsonify({"ok": True})
+
+# ================= 项目（共享数据，存在数据库） =================
+def row_project(r):
+    import json
+    return {
+        "id": r["id"], "name": r["name"], "cat": r["cat"],
+        "desc": r["description"], "icon": r["icon"], "status": r["status"],
+        "color": r["color"], "link": r["link"],
+        "tags": json.loads(r["tags"] or "[]"), "updated": r["updated_at"],
+    }
+
+@app.get("/api/projects")
+@require_auth
+def list_projects():
+    rows = db().execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+    return jsonify({"projects": [row_project(r) for r in rows]})
+
+@app.post("/api/projects")
+@require_role("owner", "admin")
+def create_project():
+    import json
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    if not name:
+        return jsonify({"error": "项目名称不能为空"}), 400
+    pid = "p" + secrets.token_hex(6)
+    db().execute("""INSERT INTO projects(id,name,cat,description,icon,status,color,link,tags,updated_at,created_by)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                 (pid, name, str(data.get("cat", "未分类")), str(data.get("desc", "")),
+                  str(data.get("icon", "🚀")), str(data.get("status", "active")),
+                  str(data.get("color", "orange")), str(data.get("link", "")),
+                  json.dumps(data.get("tags", []), ensure_ascii=False),
+                  int(data.get("updated") or datetime.datetime.now().timestamp() * 1000),
+                  g.current_user["id"]))
+    db().commit()
+    audit(g.current_user["username"], "create_project", name)
+    return jsonify({"ok": True, "id": pid}), 201
+
+@app.put("/api/projects/<pid>")
+@require_role("owner", "admin")
+def update_project(pid):
+    import json
+    data = request.get_json(silent=True) or {}
+    p = db().execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
+    if not p:
+        return jsonify({"error": "项目不存在"}), 404
+    db().execute("""UPDATE projects SET name=?,cat=?,description=?,icon=?,status=?,color=?,link=?,tags=?,updated_at=?
+                    WHERE id=?""",
+                 (str(data.get("name", p["name"])),
+                  str(data.get("cat", p["cat"])), str(data.get("desc", p["description"])),
+                  str(data.get("icon", p["icon"])), str(data.get("status", p["status"])),
+                  str(data.get("color", p["color"])), str(data.get("link", p["link"])),
+                  json.dumps(data.get("tags", json.loads(p["tags"] or "[]")), ensure_ascii=False),
+                  int(data.get("updated") or datetime.datetime.now().timestamp() * 1000), pid))
+    db().commit()
+    audit(g.current_user["username"], "update_project", data.get("name", p["name"]))
+    return jsonify({"ok": True})
+
+@app.delete("/api/projects/<pid>")
+@require_role("owner", "admin")
+def delete_project(pid):
+    p = db().execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
+    if not p:
+        return jsonify({"error": "项目不存在"}), 404
+    db().execute("DELETE FROM projects WHERE id=?", (pid,))
+    db().commit()
+    audit(g.current_user["username"], "delete_project", p["name"])
+    return jsonify({"ok": True})
+
+# ================= 审计日志 =================
+@app.get("/api/audit")
+@require_role("owner")
+def audit_log():
+    rows = db().execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200").fetchall()
+    return jsonify({"logs": [dict(r) for r in rows]})
+
+# ================= 初始化所有者 =================
+def ensure_owner():
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute("SELECT id FROM users WHERE role='owner'").fetchone()
+    if not row:
+        pw = os.environ.get("OWNER_INIT_PASSWORD") or secrets.token_urlsafe(12)
+        t = now_str()
+        conn.execute("""INSERT INTO users(username,password_hash,role,display_name,created_at,updated_at)
+                        VALUES(?,?,?,?,?,?)""",
+                     (OWNER_USERNAME, hash_pw(pw), "owner", "所有者", t, t))
+        conn.commit()
+        print("=== OWNER CREATED ===")
+        print("username: owner")
+        print("password:", pw)
+        print("=====================")
+    conn.close()
+
+@app.get("/api/health")
+def health():
+    return jsonify({"ok": True, "service": "auth-server"})
+
+# 启动时初始化
+with app.app_context():
+    init_db()
+    ensure_owner()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5001, debug=False)

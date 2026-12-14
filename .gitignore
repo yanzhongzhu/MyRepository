@@ -10,3 +10,10 @@ avatar_preview.png
 
 # 部署备份文件
 *.bak.*
+
+# 权限后端的数据库与密钥（绝不提交）
+*.db
+*.db-journal
+.secret_key
+__pycache__/
+*.pyc

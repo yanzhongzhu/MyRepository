@@ -1,0 +1,54 @@
+# auth-server · 工作平台权限后端
+
+Flask + SQLite + JWT + bcrypt 实现的三级权限系统。
+
+## 三级角色
+
+- **owner 所有者**：最高权限，可任命/撤销管理员、管理所有用户与项目、查看审计日志。
+  所有者账号在代码层锁死：任何接口都不能改它的角色、不能禁用、不能删除、不能被降级，
+  也不能把任何人提升为第二个 owner。
+- **admin 系统管理员**：可管理普通用户（改角色为普通用户、禁用、删除、改密码需 owner）、
+  可增删改项目；不能任命管理员、不能操作 owner 和其它 admin 账号。
+- **user 普通用户**：只能浏览和打开项目，自助注册后即为此角色。
+
+## 运行
+
+```bash
+pip install -r requirements.txt
+export AUTH_DATA_DIR=/path/to/data   # 数据库与密钥存放目录，默认本项目目录
+gunicorn --bind 127.0.0.1:5001 --workers 2 wsgi:app
+```
+
+首次启动会自动建库并生成 owner 账号，密码打印在控制台日志里。
+如需指定初始密码：`export OWNER_INIT_PASSWORD='你的强密码'`。
+
+## 服务器部署（当前线上）
+
+- 代码目录：`/opt/web-repo/auth-server`
+- 数据目录：`/opt/web-repo/auth-data`（auth.db + .secret_key）
+- 进程：gunicorn 监听 127.0.0.1:5001
+- nginx：8080 网关 `/api/` 反代到 5001
+- 重启：在代码目录执行 `bash deploy.sh`
+
+## 主要接口
+
+| 方法 | 路径 | 权限 | 说明 |
+|------|------|------|------|
+| POST | /api/register | 公开 | 注册为普通用户 |
+| POST | /api/login | 公开 | 登录，返回 JWT |
+| GET | /api/me | 登录 | 当前用户信息 |
+| POST | /api/change-password | 登录 | 改自己密码 |
+| GET | /api/users | owner/admin | 用户列表 |
+| POST | /api/users/\<id\>/role | owner/admin | 改角色 |
+| POST | /api/users/\<id\>/status | owner/admin | 禁用/启用 |
+| DELETE | /api/users/\<id\> | owner/admin | 删除用户 |
+| POST | /api/users/\<id\>/reset-password | owner | 重置他人密码 |
+| GET/POST/PUT/DELETE | /api/projects | 见代码 | 项目 CRUD（读=登录，写=owner/admin） |
+| GET | /api/audit | owner | 审计日志 |
+
+## 安全说明
+
+- 密码用 bcrypt 加盐存储，不存明文。
+- JWT 用持久化密钥签名，token 有效期 7 天。
+- 所有管理接口在服务端做角色校验，前端隐藏按钮只是体验优化，不构成安全边界。
+- 数据文件 auth.db 和 .secret_key 请勿提交到仓库。
