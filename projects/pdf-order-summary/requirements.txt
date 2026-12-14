@@ -1,0 +1,5 @@
+openpyxl
+pdfplumber
+PyPDF2
+pandas
+requests
