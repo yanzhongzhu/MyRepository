@@ -43,9 +43,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("PDF_DATA_DIR", "/opt/web-repo/pdf-data")
 RESULT_DIR = os.path.join(DATA_DIR, "results")
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+JOBS_DIR = os.path.join(DATA_DIR, "jobs")
 SECRET_FILE = "/opt/web-repo/auth-data/.secret_key"
-os.makedirs(RESULT_DIR, exist_ok=True)
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+for _d in (RESULT_DIR, UPLOAD_DIR, JOBS_DIR):
+    os.makedirs(_d, exist_ok=True)
 
 
 def load_secret():
@@ -57,10 +58,33 @@ def load_secret():
 
 SECRET_KEY = load_secret()
 
-# 结果任务表：token -> {status, file, name, owner, created_at, error}
-JOBS = {}
-JOBS_LOCK = threading.Lock()
 JOB_TTL = 3600  # 结果保留 1 小时
+
+# 任务状态持久化到磁盘：gunicorn 多 worker 之间进程内存不共享，
+# 若用内存 dict 保存任务，上传落 worker A、轮询落 worker B 就会报“任务不存在”。
+# 这里每个任务一个 JSON 文件，所有 worker 共享，服务重启后也能继续下载。
+def _job_file(job_id):
+    # job_id 来自 token_urlsafe，仅 URL 安全字符，无路径穿越风险
+    return os.path.join(JOBS_DIR, job_id + ".json")
+
+
+def save_job(job_id, info):
+    p = _job_file(job_id)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+def load_job(job_id):
+    p = _job_file(job_id)
+    if not os.path.exists(p):
+        return None
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100MB
@@ -203,12 +227,29 @@ def process_pdfs(pdf_paths, out_xlsx):
 
 def cleanup_old_jobs():
     now = time.time()
-    with JOBS_LOCK:
-        for t, info in list(JOBS.items()):
-            if now - info["created_at"] > JOB_TTL:
-                if info.get("file") and os.path.exists(info["file"]):
-                    os.remove(info["file"])
-                del JOBS[t]
+    try:
+        names = os.listdir(JOBS_DIR)
+    except OSError:
+        return
+    for fn in names:
+        if not fn.endswith(".json"):
+            continue
+        job_id = fn[:-5]
+        info = load_job(job_id)
+        if info is None:
+            continue
+        if now - info.get("created_at", 0) <= JOB_TTL:
+            continue
+        f = info.get("file")
+        if f and os.path.exists(f):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+        try:
+            os.remove(_job_file(job_id))
+        except OSError:
+            pass
 
 
 # ---------- 接口 ----------
@@ -228,11 +269,10 @@ def process():
         return jsonify({"error": "请选择 PDF 文件"}), 400
 
     job_id = secrets.token_urlsafe(12)
-    with JOBS_LOCK:
-        JOBS[job_id] = {
-            "status": "processing", "file": None, "name": None,
-            "owner": g.user.get("username"), "created_at": time.time(), "error": None,
-        }
+    save_job(job_id, {
+        "status": "processing", "file": None, "name": None,
+        "owner": g.user.get("username"), "created_at": time.time(), "error": None,
+    })
 
     # 保存上传文件
     job_dir = os.path.join(UPLOAD_DIR, job_id)
@@ -251,11 +291,13 @@ def process():
             out_name = "运输单数据汇总_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S") + ".xlsx"
             out_path = os.path.join(RESULT_DIR, job_id + ".xlsx")
             process_pdfs(pdf_paths, out_path)
-            with JOBS_LOCK:
-                JOBS[job_id].update({"status": "done", "file": out_path, "name": out_name})
+            info = load_job(job_id) or {}
+            info.update({"status": "done", "file": out_path, "name": out_name})
+            save_job(job_id, info)
         except Exception as e:
-            with JOBS_LOCK:
-                JOBS[job_id].update({"status": "error", "error": str(e)[:300]})
+            info = load_job(job_id) or {}
+            info.update({"status": "error", "error": str(e)[:300]})
+            save_job(job_id, info)
         finally:
             for p in pdf_paths:
                 try:
@@ -275,8 +317,7 @@ def process():
 @require_auth
 def result(job_id):
     cleanup_old_jobs()
-    with JOBS_LOCK:
-        info = JOBS.get(job_id)
+    info = load_job(job_id)
     if not info:
         return jsonify({"error": "任务不存在或已过期"}), 404
     if info["owner"] != g.user.get("username"):
@@ -293,8 +334,7 @@ def result(job_id):
 @app.get("/pdf-api/download/<job_id>")
 @require_auth
 def download(job_id):
-    with JOBS_LOCK:
-        info = JOBS.get(job_id)
+    info = load_job(job_id)
     if not info or info["status"] != "done":
         return jsonify({"error": "文件尚未生成或已过期"}), 404
     if info["owner"] != g.user.get("username"):

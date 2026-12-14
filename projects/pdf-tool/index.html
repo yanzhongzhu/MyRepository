@@ -167,7 +167,16 @@ $("startBtn").addEventListener("click",function(){
             $("bar").style.display="none";
             $("dl").style.display="block";
             $("dlName").textContent=r.name;
-            $("dlBtn").onclick=function(){location.href=r.download};
+            $("dlBtn").onclick=function(){
+              fetch(r.download,{headers:{"Authorization":"Bearer "+token()}})
+                .then(function(resp){if(!resp.ok)throw new Error("下载失败 "+resp.status);return resp.blob()})
+                .then(function(blob){
+                  var url=URL.createObjectURL(blob);
+                  var a=document.createElement("a");a.href=url;a.download=r.name;
+                  document.body.appendChild(a);a.click();document.body.removeChild(a);
+                  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+                }).catch(function(e){showErr(e.message)});
+            };
             $("resetBtn").style.display="inline-block";
           },400);
         }else if(r.status==="error"){
