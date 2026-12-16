@@ -196,6 +196,7 @@
       <div class="field"><label>用户名（2-32 位汉字/字母/数字）</label><input id="regUser" autocomplete="username" placeholder="例如：张三"></div>
       <div class="field"><label>账号（手机号，用于登录）</label><input id="regAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="例如：13800138000"></div>
       <div class="field"><label>密码（至少 6 位）</label><input id="regPass" type="password" autocomplete="new-password" placeholder="请设置密码"></div>
+      <div style="background:#fff8e8;color:#8a6b1f;font-size:12px;line-height:1.6;padding:10px 12px;border-radius:9px;margin-bottom:14px">为保障平台安全，新账号注册后需管理员启用才能登录，请耐心等待审核。</div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">注册</button>
     </form>
   </div>
@@ -409,6 +410,25 @@
   </div>
 </div>
 
+<!-- 注册成功 · 待管理员启用 -->
+<div class="overlay" id="regPendingOverlay">
+  <div class="modal" style="max-width:420px">
+    <div class="mbody" style="text-align:center;padding:34px 28px 12px">
+      <div style="width:66px;height:66px;margin:0 auto 18px;border-radius:50%;background:#eaf7ef;display:flex;align-items:center;justify-content:center">
+        <svg viewBox="0 0 24 24" style="width:36px;height:36px;fill:#1a9d5a"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+      </div>
+      <h3 style="font-size:20px;margin-bottom:10px">注册成功</h3>
+      <p style="color:var(--muted);font-size:14px;line-height:1.7;margin:0">
+        账号 <b id="regPendingAcc" style="color:var(--ink)"></b> 已提交。<br>
+        为保障平台安全，需管理员启用后你才能登录，<br>请耐心等待或联系管理员审核。
+      </p>
+    </div>
+    <div class="mfoot" style="justify-content:center;padding:18px 28px 28px">
+      <button class="btn btn-primary" data-close="regPendingOverlay">知道了，去登录</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span class="ok">✓</span><span id="toastMsg"></span></div>
 
 <script>
@@ -468,13 +488,24 @@
       .then(function(d){localStorage.setItem(TOKEN_KEY,d.token);enterApp()})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
+  function showRegPending(account){
+    $("regPendingAcc").textContent=account;
+    var btn=$("regPendingOverlay").querySelector("[data-close]");
+    btn.onclick=function(){
+      hide("regPendingOverlay");
+      document.querySelector('[data-tab="login"]').click();
+      $("loginAccount").value=account;
+      $("regPass").value="";
+    };
+    show("regPendingOverlay");
+  }
   $("registerForm").addEventListener("submit",function(e){
     e.preventDefault();
     var ru=$("regUser").value.trim(), ra=$("regAccount").value.trim(), rp=$("regPass").value;
     if(!/^1\d{10}$/.test(ra)){toast("账号需为 11 位手机号");return}
     if(rp.length<6){toast("密码至少 6 位");return}
     api("/api/register",{method:"POST",body:{username:ru,account:ra,password:rp}})
-      .then(function(){toast("注册成功，请用手机号登录");document.querySelector('[data-tab="login"]').click();$("loginAccount").value=ra})
+      .then(function(d){showRegPending(d.account||ra)})
       .catch(function(err){$("authErr").textContent=err.message;$("authErr").style.display="block"});
   });
   function doLogout(){
@@ -689,7 +720,7 @@
         '<span class="action-link" data-toggle="'+u.id+'" data-disabled="'+(u.disabled?1:0)+'">'+(u.disabled?"启用":"禁用")+'</span>'+
         (isOwner()?'<span class="action-link" data-reset="'+esc(u.username)+'">改密码</span>':'')+
         '<span class="action-link danger" data-deluser="'+u.id+'">删除</span>';
-      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.account||"—")+'</td><td>'+roleCell+'</td><td>'+(u.disabled?'<span style="color:#dc2626">已禁用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
+      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.account||"—")+'</td><td>'+roleCell+'</td><td>'+(u.disabled?'<span style="color:#d97706">待启用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
     }).join("");
   }
   $("userRows").addEventListener("change",function(e){

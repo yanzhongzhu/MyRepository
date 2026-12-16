@@ -239,12 +239,13 @@ def register():
     if db().execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
         return jsonify({"error": "用户名已存在"}), 409
     t = now_str()
+    # 自助注册的用户默认处于「待启用」状态，需管理员启用后才能登录
     cur = db().execute(
-        "INSERT INTO users(username,password_hash,role,account,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-        (username, hash_pw(password), "user", account, t, t))
+        "INSERT INTO users(username,password_hash,role,account,disabled,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+        (username, hash_pw(password), "user", account, 1, t, t))
     db().commit()
-    audit(username, "register", username, "自助注册为普通用户")
-    return jsonify({"ok": True, "message": "注册成功，等待管理员分配权限"}), 201
+    audit(username, "register", username, "自助注册为普通用户，待管理员启用")
+    return jsonify({"ok": True, "message": "注册成功，请等待管理员启用后再登录", "pending": True}), 201
 
 @app.post("/api/login")
 def login():
@@ -262,7 +263,7 @@ def login():
     if not u or not check_pw(password, u["password_hash"]):
         return jsonify({"error": "账号或密码错误"}), 401
     if u["disabled"]:
-        return jsonify({"error": "账号已被禁用，请联系管理员"}), 403
+        return jsonify({"error": "账号尚未启用或已被停用，请联系管理员审核后再试"}), 403
     audit(u["username"], "login", detail="登录成功")
     return jsonify({"token": make_token(u), "user": row_user(u)})
 

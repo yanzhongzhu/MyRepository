@@ -5,8 +5,8 @@ APP_DIR=/opt/web-repo/auth-server
 PORT=5001
 
 echo "=== stopping old process ==="
-pkill -f "gunicorn.*wsgi:app.*$PORT" 2>/dev/null || true
-sleep 1
+pkill -f "gunicorn.*--bind 127.0.0.1:$PORT" 2>/dev/null || true
+sleep 2
 
 echo "=== starting gunicorn ==="
 cd "$APP_DIR"

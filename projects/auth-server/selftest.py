@@ -46,7 +46,14 @@ print("### 准备用户 ###")
 show("注册 alice", call("POST", "/api/register", body={"username": "alice", "account": "13800002222", "password": "testpass1"}))
 show("注册 bob",   call("POST", "/api/register", body={"username": "bob",   "account": "13800003333", "password": "testpass2"}))
 
-print("\n### 手机号登录 ###")
+print("\n### 注册待启用拦截 ###")
+show("未启用 alice 登录 -> 应拒绝", call("POST", "/api/login", body={"account":"13800002222","password":"testpass1"}))
+# 用 owner 启用 alice / bob（模拟管理员审核）
+_ot0 = token_for("颜中柱")
+show("owner 启用 alice", call("POST", f"/api/users/{uid('alice')}/status", _ot0, {"disabled": False}))
+show("owner 启用 bob", call("POST", f"/api/users/{uid('bob')}/status", _ot0, {"disabled": False}))
+
+print("\n### 手机号登录（启用后） ###")
 show("手机号登录 alice -> 成功", call("POST", "/api/login", body={"account":"13800002222","password":"testpass1"}))
 show("手机号登录 bob -> 成功", call("POST", "/api/login", body={"account":"13800003333","password":"testpass2"}))
 show("用户名登录 alice -> 应失败", call("POST", "/api/login", body={"account":"alice","password":"testpass1"}))
