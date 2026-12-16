@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工作平台 · 钵钵鸡</title>
+<link rel="icon" type="image/svg+xml" href="chick-icon.svg">
 <meta name="description" content="钵钵鸡的工作平台 —— 所有项目的统一入口与管理台">
 <style>
   :root{
@@ -148,6 +149,7 @@
   .auth-card{position:relative;z-index:2;background:#fff;border-radius:24px;width:100%;max-width:440px;padding:38px;box-shadow:0 30px 80px rgba(0,0,0,.22);animation:pop .3s ease}
   .auth-brand{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:800;margin-bottom:6px}
   .auth-brand .logo{width:44px;height:44px;border-radius:13px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 16px rgba(232,89,63,.35)}
+  .logo img{width:100%;height:100%;display:block;border-radius:inherit;object-fit:cover}
   .auth-sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:28px}
   .auth-tabs{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:12px;margin-bottom:24px}
   .auth-tab{flex:1;padding:9px;border:none;background:transparent;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;transition:.2s}
@@ -178,7 +180,7 @@
 <!-- ============ 登录 / 注册页 ============ -->
 <div class="auth-wrap" id="authPage">
   <div class="auth-card">
-    <div class="auth-brand"><div class="logo">🌶️</div><div>工作平台</div></div>
+    <div class="auth-brand"><div class="logo" style="background:none;box-shadow:none"><img src="chick-icon.svg" alt="钵钵鸡"></div><div>工作平台</div></div>
     <div class="auth-sub">登录后查看与管理项目</div>
     <div class="auth-tabs">
       <button class="auth-tab active" data-tab="login">登录</button>
@@ -203,7 +205,7 @@
 <div id="app" class="hidden">
   <nav>
     <div class="wrap">
-      <div class="brand"><div class="logo">🌶️</div><div>工作<span>平台</span></div></div>
+      <div class="brand"><div class="logo" style="background:none;box-shadow:none"><img src="chick-icon.svg" alt="钵钵鸡"></div><div>工作<span>平台</span></div></div>
       <div class="nav-spacer"></div>
       <div class="search">
         <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
