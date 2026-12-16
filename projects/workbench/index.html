@@ -196,7 +196,6 @@
       <div class="field"><label>用户名（2-32 位汉字/字母/数字）</label><input id="regUser" autocomplete="username" placeholder="例如：张三"></div>
       <div class="field"><label>账号（手机号，用于登录）</label><input id="regAccount" autocomplete="tel" inputmode="numeric" maxlength="11" placeholder="例如：13800138000"></div>
       <div class="field"><label>密码（至少 6 位）</label><input id="regPass" type="password" autocomplete="new-password" placeholder="请设置密码"></div>
-      <div style="background:#fff8e8;color:#8a6b1f;font-size:12px;line-height:1.6;padding:10px 12px;border-radius:9px;margin-bottom:14px">为保障平台安全，新账号注册后需管理员启用才能登录，请耐心等待审核。</div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">注册</button>
     </form>
   </div>
@@ -417,10 +416,11 @@
       <div style="width:66px;height:66px;margin:0 auto 18px;border-radius:50%;background:#eaf7ef;display:flex;align-items:center;justify-content:center">
         <svg viewBox="0 0 24 24" style="width:36px;height:36px;fill:#1a9d5a"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
       </div>
-      <h3 style="font-size:20px;margin-bottom:10px">注册成功</h3>
+      <h3 style="font-size:20px;margin-bottom:10px">注册成功，待管理员审核</h3>
       <p style="color:var(--muted);font-size:14px;line-height:1.7;margin:0">
-        账号 <b id="regPendingAcc" style="color:var(--ink)"></b> 已提交。<br>
-        为保障平台安全，需管理员启用后你才能登录，<br>请耐心等待或联系管理员审核。
+        账号 <b id="regPendingAcc" style="color:var(--ink)"></b> 已提交注册申请。<br>
+        为保障平台安全，<b style="color:var(--ink)">需管理员审核通过后，你才能正常登录</b>。<br>
+        请耐心等待，或联系管理员尽快审核。
       </p>
     </div>
     <div class="mfoot" style="justify-content:center;padding:18px 28px 28px">

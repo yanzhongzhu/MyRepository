@@ -245,7 +245,7 @@ def register():
         (username, hash_pw(password), "user", account, 1, t, t))
     db().commit()
     audit(username, "register", username, "自助注册为普通用户，待管理员启用")
-    return jsonify({"ok": True, "message": "注册成功，请等待管理员启用后再登录", "pending": True}), 201
+    return jsonify({"ok": True, "message": "注册成功，请等待管理员审核通过后再登录", "pending": True}), 201
 
 @app.post("/api/login")
 def login():
