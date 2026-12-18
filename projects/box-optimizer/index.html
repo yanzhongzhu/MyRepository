@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>郎酒装箱优化 · 钵钵鸡</title>
+<link rel="icon" type="image/svg+xml" href="chick-icon.svg">
+<style>
+  :root{--accent:#e8593f;--accent2:#f6a23c;--grad:linear-gradient(135deg,#e8593f 0%,#f6a23c 100%);--bg:#f7f8fc;--card:#fff;--ink:#1f2430;--muted:#6b7280;--line:#e8eaf0;--green:#16a34a;--orange:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{text-decoration:none;color:inherit}
+  button,input,select{font-family:inherit}
+  .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top .wrap{max-width:1120px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:11px;overflow:hidden;flex:0 0 auto}
+  .logo img{width:100%;height:100%;display:block}
+  .top h1{font-size:17px;margin:0;font-weight:800}
+  .top h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .top .sp{flex:1}
+  .back{font-size:13px;color:var(--muted);padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:.2s}
+  .back:hover{color:var(--accent);border-color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 22px 60px}
+  .intro{background:var(--grad);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:22px;box-shadow:0 12px 30px rgba(232,89,63,.22)}
+  .intro h2{font-size:21px;margin:0 0 6px}
+  .intro p{margin:0;opacity:.92;font-size:14px;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;box-shadow:0 10px 30px rgba(31,36,48,.07);margin-bottom:20px}
+  .card h3{font-size:15px;margin:0 0 16px;display:flex;align-items:center;gap:9px}
+  .card h3::before{content:"";width:5px;height:17px;border-radius:3px;background:var(--grad)}
+  .step{font-size:12px;font-weight:800;color:#fff;background:var(--grad);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+  .params{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#374151}
+  .field .unit{font-weight:400;color:var(--muted);font-size:12px}
+  .field input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;outline:none}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,89,63,.1)}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;background:#fafbfc;border:1px dashed var(--line);border-radius:9px;padding:9px 12px}
+
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:#fafbfc;font-weight:700;color:#374151;position:sticky;top:0}
+  td input{width:100%;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:6px;font-size:13px;outline:none;color:var(--ink)}
+  td input:hover{border-color:var(--line)}
+  td input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 2px rgba(232,89,63,.1)}
+  td.num input{max-width:110px}
+  .tag{font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f2f7;color:#667;font-weight:700}
+  .prod-tools{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;color:#555}
+  .mini:hover{border-color:var(--accent);color:var(--accent)}
+  .mini input{display:none}
+  .hint{font-size:12px;color:var(--muted)}
+
+  .runbar{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+  .btn{border:none;border-radius:11px;font-size:14px;font-weight:700;padding:12px 22px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(232,89,63,.28)}
+  .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(232,89,63,.38)}
+  .btn-primary:disabled{background:#d8d8de;box-shadow:none;cursor:not-allowed}
+  .btn-ghost{background:#f2f3f7;color:#555}
+  .btn-ghost:hover{background:#e9ebf0}
+  .progress{margin-top:16px;display:none}
+  .progress .track{height:9px;background:#eee;border-radius:9px;overflow:hidden}
+  .progress .fill{height:100%;width:0;background:var(--grad);transition:width .2s}
+  .progress .txt{font-size:12px;color:var(--muted);margin-top:7px}
+
+  .result{display:none}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:15px;text-align:center}
+  .kpi b{display:block;font-size:24px;color:var(--accent);line-height:1.2}
+  .kpi.best b{color:var(--green)}
+  .kpi span{font-size:12px;color:var(--muted)}
+  .kpi .sub{font-size:11px;color:#9aa;margin-top:4px}
+  .tabs{display:flex;gap:6px;margin-bottom:0;flex-wrap:wrap}
+  .tab{padding:9px 16px;font-size:13px;font-weight:700;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:#fafbfc;cursor:pointer;color:var(--muted)}
+  .tab.on{background:#fff;color:var(--accent);border-color:var(--line);position:relative;top:1px}
+  .panel{display:none;border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:14px;max-height:440px;overflow:auto;background:#fff}
+  .panel.on{display:block}
+  .pill{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700}
+  .pill.g{background:#e9f9ef;color:var(--green)}
+  .best-label{background:#eefaf3;border:1px solid #bfe8ce;color:#166534;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:14px}
+  .dl-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+  .dl-row .field{flex:1;min-width:200px}
+  .dl-row .btn{min-width:160px;justify-content:center}
+  footer{text-align:center;padding:10px 0 26px;color:var(--muted);font-size:12px}
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2430;color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#dc2626}
+  @media(max-width:720px){.params,.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="logo"><img src="chick-icon.svg" alt="钵钵鸡"></div>
+    <h1>郎酒<span>装箱优化</span></h1>
+    <div class="sp"></div>
+    <a class="back" href="../workbench/">← 返回工作平台</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="intro">
+    <h2>集装箱装载优化 · 24 方案自动比选</h2>
+    <p>录入各货品总件数，工具自动穷举 4 种双品组合的 24 种优先级排列，逐一循环装箱，挑选「剩余货品最少」的最佳方案。货品数据已按你的默认信息预填，重量/体积改了即刻生效（原桌面版的硬编码问题已修复）。</p>
+  </div>
+
+  <!-- 参数 -->
+  <div class="card">
+    <h3><span class="step">1</span> 装载参数</h3>
+    <div class="params">
+      <div class="field"><label>重量限制 <span class="unit">吨</span></label><input type="number" id="weightLimit" value="27" step="0.5" min="0"></div>
+      <div class="field"><label>体积限制 <span class="unit">m³</span></label><input type="number" id="volumeLimit" value="64" step="1" min="0"></div>
+      <div class="field"><label>满载率要求 <span class="unit">%</span></label><input type="number" id="rate" value="99" step="1" min="0" max="100"></div>
+    </div>
+    <div class="note">装箱时每箱重量须达到「重量限制 × 满载率」且不超过重量/体积上限；件数按 5 件递减搜索。与原桌面工具规则一致。</div>
+  </div>
+
+  <!-- 货品 -->
+  <div class="card">
+    <h3><span class="step">2</span> 货品数据</h3>
+    <div class="prod-tools">
+      <span class="hint">名称/重量/体积已按默认预填，请填写<b>总件数</b>；各项均可修改。</span>
+      <div style="flex:1"></div>
+      <label class="mini">📥 从 Excel/CSV 导入<input type="file" id="importFile" accept=".xlsx,.xls,.csv"></label>
+      <button class="mini" id="resetBtn">↺ 恢复默认货品</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="prodTable">
+        <thead><tr><th style="width:46px">#</th><th>货品名称</th><th class="num" style="width:130px">单件重量(吨)</th><th class="num" style="width:130px">单件体积(m³)</th><th class="num" style="width:120px">总件数</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 执行 -->
+  <div class="card">
+    <h3><span class="step">3</span> 开始优化</h3>
+    <div class="runbar">
+      <button class="btn btn-primary" id="runBtn">⚡ 运行 24 方案优化</button>
+      <span class="hint" id="runTip">填写总件数后点击运行</span>
+    </div>
+    <div class="progress" id="progress">
+      <div class="track"><div class="fill" id="progFill"></div></div>
+      <div class="txt" id="progTxt">准备中…</div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="kpis">
+        <div class="kpi best"><b id="kContainers">0</b><span>集装箱总数</span><div class="sub">最佳方案</div></div>
+        <div class="kpi"><b id="kWeight">0</b><span>总装载重量(吨)</span></div>
+        <div class="kpi"><b id="kRemain">0</b><span>剩余货品(件)</span></div>
+        <div class="kpi"><b id="kRate">0%</b><span>平均满载率</span></div>
+      </div>
+
+      <div class="best-label" id="bestLabel"></div>
+
+      <div class="tabs">
+        <div class="tab on" data-tab="solution">📦 最佳装载方案</div>
+        <div class="tab" data-tab="remaining">📋 各货品装载/剩余</div>
+        <div class="tab" data-tab="compare">📊 24 方案对比</div>
+      </div>
+      <div class="panel on" id="panel-solution"><table id="tblSolution"></table></div>
+      <div class="panel" id="panel-remaining"><table id="tblRemaining"></table></div>
+      <div class="panel" id="panel-compare"><table id="tblCompare"></table></div>
+
+      <div class="dl-row">
+        <div class="field"><label>导出文件名</label><input type="text" id="outName" value="郎酒装箱优化结果"></div>
+        <button class="btn btn-primary" id="downloadBtn">⬇ 导出 Excel（4 表）</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>钵钵鸡 · 郎酒装箱优化 · 数据仅在本地浏览器处理</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="optimizer.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var O = window.BoxOptimizer;
+  var result = null; // {best, schemes}
+  var toastT;
+  function toast(msg, err){
+    var t=$("toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+    clearTimeout(toastT); toastT=setTimeout(function(){ t.className="toast"; }, 2800);
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
+
+  // ---------- 货品表 ----------
+  function renderProducts(){
+    var tb = $("prodTable").querySelector("tbody");
+    tb.innerHTML = O.DEFAULT_PRODUCTS.map(function(p,i){
+      return '<tr>'+
+        '<td><span class="tag">'+(i+1)+'</span></td>'+
+        '<td><input data-i="'+i+'" data-k="name" value="'+esc(p.name)+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="weight" type="number" step="0.0001" value="'+p.weight+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="volume" type="number" step="0.0001" value="'+p.volume+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="count" type="number" step="1" min="0" value="'+(p.count||"")+'" placeholder="填写"></td>'+
+      '</tr>';
+    }).join("");
+  }
+  // 当前表格数据（保留用户对默认货品的修改）
+  var currentProducts = O.DEFAULT_PRODUCTS.map(function(p){ return {name:p.name,weight:p.weight,volume:p.volume,count:p.count}; });
+  function renderProductsFrom(data){
+    var tb = $("prodTable").querySelector("tbody");
+    tb.innerHTML = data.map(function(p,i){
+      return '<tr>'+
+        '<td><span class="tag">'+(i+1)+'</span></td>'+
+        '<td><input data-i="'+i+'" data-k="name" value="'+esc(p.name)+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="weight" type="number" step="0.0001" value="'+p.weight+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="volume" type="number" step="0.0001" value="'+p.volume+'"></td>'+
+        '<td class="num"><input data-i="'+i+'" data-k="count" type="number" step="1" min="0" value="'+p.count+'" placeholder="填写"></td>'+
+      '</tr>';
+    }).join("");
+  }
+  renderProductsFrom(currentProducts);
+
+  $("prodTable").addEventListener("input", function(e){
+    var el=e.target, i=el.getAttribute("data-i"), k=el.getAttribute("data-k");
+    if(i==null||!k) return;
+    var v = el.value;
+    if(k!=="name") v = (v===""?0:parseFloat(v));
+    currentProducts[+i][k]=v;
+    $("result").style.display="none";
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    currentProducts = O.DEFAULT_PRODUCTS.map(function(p){ return {name:p.name,weight:p.weight,volume:p.volume,count:p.count}; });
+    renderProductsFrom(currentProducts);
+    $("result").style.display="none";
+    toast("已恢复默认货品信息");
+  });
+
+  // Excel/CSV 导入：读取首个工作表，按列名映射 货品名称/单件重量/单件体积/总件数
+  $("importFile").addEventListener("change", function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(ev){
+      try{
+        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array",cellDates:true});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",blankrows:false});
+        if(rows.length<2) throw new Error("文件数据不足两行");
+        var head=rows[0].map(function(x){return String(x).trim();});
+        function col(names){
+          for(var n=0;n<names.length;n++){ var idx=head.indexOf(names[n]); if(idx>=0) return idx; }
+          return -1;
+        }
+        var cName=col(["货品名称","名称","品名","货品"]),
+            cW=col(["单件重量","重量"]), cV=col(["单件体积","体积"]), cC=col(["总件数","件数","数量"]);
+        if(cName<0||cW<0||cV<0||cC<0) throw new Error("缺少列：需含 货品名称/单件重量/单件体积/总件数");
+        var data=[];
+        for(var i=1;i<rows.length;i++){
+          var r0=rows[i];
+          if(!r0||!String(r0[cName]||"").trim()) continue;
+          data.push({name:String(r0[cName]).trim(),weight:parseFloat(r0[cW])||0,volume:parseFloat(r0[cV])||0,count:parseInt(r0[cC])||0});
+        }
+        if(data.length<4) throw new Error("至少需要 4 种货品，当前读到 "+data.length+" 行");
+        currentProducts=data.slice(0,4);
+        renderProductsFrom(currentProducts);
+        $("result").style.display="none";
+        toast("已导入 "+data.length+" 种货品（取前 4 种）");
+      }catch(err){ toast("导入失败："+err.message,true); }
+      e.target.value="";
+    };
+    r.readAsArrayBuffer(f);
+  });
+
+  // ---------- 运行 ----------
+  $("runBtn").addEventListener("click", function(){
+    var W=parseFloat($("weightLimit").value), V=parseFloat($("volumeLimit").value), rate=parseFloat($("rate").value)/100;
+    try{ O.validate(currentProducts, W, V, rate); }
+    catch(err){ toast(err.message,true); return; }
+    if(currentProducts.every(function(p){return !p.count;})){ toast("请至少填写一种货品的总件数",true); return; }
+
+    var btn=this; btn.disabled=true;
+    $("progress").style.display="block"; $("progFill").style.width="0%"; $("progTxt").style.text="";
+    $("result").style.display="none";
+
+    var worker=new Worker("worker.js");
+    worker.onmessage=function(e){
+      var d=e.data;
+      if(d.type==="progress"){
+        $("progFill").style.width=(d.done/d.total*100)+"%";
+        $("progTxt").textContent="正在运行方案 "+d.done+"/"+d.total+"…";
+      } else if(d.type==="done"){
+        result=d.result;
+        renderResult();
+        $("progress").style.display="none";
+        btn.disabled=false;
+        $("result").style.display="block";
+        $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+        toast("优化完成：最佳方案剩余 "+result.best.totalRemaining.toLocaleString()+" 件");
+        worker.terminate();
+      } else if(d.type==="error"){
+        toast("计算出错："+d.message,true);
+        $("progress").style.display="none";
+        btn.disabled=false;
+        worker.terminate();
+      }
+    };
+    worker.onerror=function(err){ toast("Worker 出错："+err.message,true); $("progress").style.display="none"; btn.disabled=false; };
+    worker.postMessage({products:currentProducts,weightLimit:W,volumeLimit:V,minRate:rate});
+  });
+
+  function renderResult(){
+    var best=result.best, W=parseFloat($("weightLimit").value);
+    $("kContainers").textContent=best.containerCount;
+    $("kWeight").textContent=best.totalWeight.toFixed(2);
+    $("kRemain").textContent=best.totalRemaining.toLocaleString();
+    var avgRate = best.containerCount ? (best.totalWeight/(best.containerCount*W)*100) : 0;
+    $("kRate").textContent=avgRate.toFixed(1)+"%";
+    $("bestLabel").textContent="★ 最佳方案："+best.name+"（剩余货品最少，共 "+best.totalRemaining.toLocaleString()+" 件）";
+    renderSolution(best); renderRemaining(best); renderCompare(result.schemes, best);
+  }
+
+  function fmtCell(v){
+    if(v instanceof Date) return v.toLocaleString("zh-CN");
+    return esc(v);
+  }
+  function renderSolution(best){
+    var h='<thead><tr><th>箱号</th><th>货品组合</th><th>主要货品</th><th>数量</th><th>次要货品</th><th>数量</th><th>总件数</th><th>总重量(吨)</th><th>总体积(m³)</th><th>满载率</th></tr></thead>';
+    var W=parseFloat($("weightLimit").value);
+    var body=best.results.map(function(r,i){
+      var name1=best.products[r[0][0]].name, c1=r[0][1];
+      var name2=r[1][1]>0?best.products[r[1][0]].name:"", c2=r[1][1];
+      var rate=(r[2]/W*100);
+      return '<tr><td>'+(i+1)+'</td><td>'+esc(r[4])+'</td><td>'+esc(name1)+'</td><td>'+c1+'</td><td>'+esc(name2)+'</td><td>'+(c2>0?c2:"-")+'</td><td>'+(c1+c2)+'</td><td>'+r[2].toFixed(2)+'</td><td>'+r[3].toFixed(2)+'</td><td><span class="pill g">'+rate.toFixed(1)+'%</span></td></tr>';
+    }).join("");
+    $("tblSolution").innerHTML=h+'<tbody>'+body+'</tbody>';
+  }
+  function renderRemaining(best){
+    var h='<thead><tr><th>货品名称</th><th>原始数量</th><th>装载数量</th><th>剩余数量</th><th>装载率</th><th>单件重量(吨)</th><th>单件体积(m³)</th></tr></thead>';
+    var body=best.products.map(function(p,i){
+      var loaded=p.count-best.avail[i];
+      var lr=p.count>0?(loaded/p.count*100):0;
+      return '<tr><td>'+esc(p.name)+'</td><td>'+p.count.toLocaleString()+'</td><td>'+loaded.toLocaleString()+'</td><td>'+best.avail[i].toLocaleString()+'</td><td>'+lr.toFixed(1)+'%</td><td>'+p.weight+'</td><td>'+p.volume+'</td></tr>';
+    }).join("");
+    $("tblRemaining").innerHTML=h+'<tbody>'+body+'</tbody>';
+  }
+  function renderCompare(schemes,best){
+    var h='<thead><tr><th>方案</th><th>优先级顺序</th><th>集装箱数</th><th>总重量(吨)</th><th>剩余货品(件)</th><th></th></tr></thead>';
+    var body=schemes.map(function(s,i){
+      var isBest=s.totalRemaining===best.totalRemaining;
+      return '<tr'+(isBest?' style="background:#f0faf4"':'')+'><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+s.containerCount+'</td><td>'+s.totalWeight.toFixed(2)+'</td><td>'+s.totalRemaining.toLocaleString()+'</td><td>'+(isBest?'<span class="pill g">最佳</span>':'')+'</td></tr>';
+    }).join("");
+    $("tblCompare").innerHTML=h+'<tbody>'+body+'</tbody>';
+  }
+
+  // tabs
+  var tabs=document.querySelectorAll(".tab");
+  tabs.forEach(function(t){ t.addEventListener("click",function(){
+    tabs.forEach(function(x){x.classList.remove("on");});
+    document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("on");});
+    t.classList.add("on");
+    $("panel-"+t.getAttribute("data-tab")).classList.add("on");
+  }); });
+
+  // ---------- 导出 Excel（复刻桌面工具 4 表结构）----------
+  function round1(x){ return Math.round(x*10)/10; }
+  function round2(x){ return Math.round(x*100)/100; }
+
+  $("downloadBtn").addEventListener("click", function(){
+    if(!result){ toast("请先运行优化",true); return; }
+    try{
+      var best=result.best;
+      var W=parseFloat($("weightLimit").value), V=parseFloat($("volumeLimit").value);
+      var n=best.containerCount, totalW=best.totalWeight, totalV=best.totalVolume;
+
+      // 表1：最佳装载方案
+      var s1=[["箱号","货品组合","主要货品","主要货品数量","次要货品","次要货品数量","总件数","总重量(吨)","总体积(m³)","满载率(%)"]];
+      best.results.forEach(function(r,i){
+        var name2=r[1][1]>0?best.products[r[1][0]].name:"";
+        s1.push([i+1, r[4], best.products[r[0][0]].name, r[0][1],
+          name2, r[1][1]>0?r[1][1]:0, r[0][1]+r[1][1],
+          round2(r[2]), round2(r[3]), round1(Math.min(r[2]/W*100,100))]);
+      });
+
+      // 表2：剩余货品
+      var s2=[["货品名称","原始数量","装载数量","剩余数量","装载率(%)","单件重量(吨)","单件体积(m³)"]];
+      best.products.forEach(function(p,i){
+        var loaded=p.count-best.avail[i];
+        s2.push([p.name, p.count, loaded, best.avail[i],
+          p.count>0?round1(loaded/p.count*100):0, p.weight, p.volume]);
+      });
+
+      // 表3：汇总信息（修正原代码"平均体积利用率"分母误用重量限制的 bug）
+      var s3=[["项目","数值"],
+        ["最佳优先级方案", best.name],
+        ["集装箱总数", n],
+        ["总装载重量(吨)", round2(totalW)],
+        ["总装载体积(m³)", round2(totalV)],
+        ["重量限制(吨)", W],
+        ["体积限制(m³)", V],
+        ["满载率要求(%)", parseFloat($("rate").value)],
+        ["货品剩余合计", best.totalRemaining],
+        ["平均满载率(%)", n?round1(totalW/(n*W)*100):0],
+        ["平均体积利用率(%)", n?round1(totalV/(n*V)*100):0]
+      ];
+
+      // 表4：所有方案对比
+      var s4=[["方案编号","优先级顺序","集装箱数量","总装载重量(吨)","剩余货品数量","是否最佳"]];
+      result.schemes.forEach(function(s,i){
+        s4.push([i+1, s.name, s.containerCount, round2(s.totalWeight),
+          s.totalRemaining, s.totalRemaining===best.totalRemaining?"是":""]);
+      });
+
+      var wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "最佳装载方案");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "剩余货品");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), "汇总信息");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s4), "所有方案对比");
+
+      var name=($("outName").value.trim()||"郎酒装箱优化结果").replace(/[\\/:*?"<>|]/g,"_");
+      XLSX.writeFile(wb, name+".xlsx");
+      toast("已导出 Excel（4 个工作表）");
+    }catch(err){ toast("导出失败："+err.message,true); }
+  });
+
+})();
+</script>
+</body>
+</html>

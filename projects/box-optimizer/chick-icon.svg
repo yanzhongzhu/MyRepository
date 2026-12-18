@@ -1,0 +1,42 @@
+<svg role="img" viewBox="0 0 680 620" width="100%" xmlns="http://www.w3.org/2000/svg">
+<title>饱满动漫小鸡工作台图标（橘黄版）</title>
+<desc>圆润饱满的橘黄色动漫小鸡，头顶呆毛、大眼睛带高光、深橙色嘴和爪子、橘粉腮红，置于浅橘色圆角方形底板中。</desc>
+<rect x="60" y="40" width="560" height="560" rx="120" fill="#FFF3DF" stroke="#FFD8A0" stroke-width="2"/>
+<path d="M308 194 C292 154 298 132 314 118 C311 148 324 172 330 192 Z" fill="#FFB03A"/>
+<path d="M338 186 C332 144 342 122 358 112 C353 146 364 170 360 188 Z" fill="#FFB03A"/>
+<path d="M368 194 C376 158 390 142 402 136 C390 160 384 178 380 194 Z" fill="#FFB03A"/>
+<ellipse cx="340" cy="352" rx="182" ry="170" fill="#FFB03A"/>
+<ellipse cx="340" cy="402" rx="118" ry="106" fill="#FFE0A3"/>
+<g fill="#FFB03A">
+<ellipse cx="196" cy="372" rx="46" ry="60" transform="rotate(-16 196 372)"/>
+<ellipse cx="484" cy="372" rx="46" ry="60" transform="rotate(16 484 372)"/>
+</g>
+<g fill="none" stroke="#EF8C1B" stroke-width="3" stroke-linecap="round">
+<path d="M180 360 Q196 372 190 392"/>
+<path d="M198 356 Q214 368 208 388"/>
+<path d="M500 360 Q484 372 490 392"/>
+<path d="M482 356 Q466 368 472 388"/>
+</g>
+<ellipse cx="288" cy="330" rx="30" ry="36" fill="#4A3020"/>
+<ellipse cx="392" cy="330" rx="30" ry="36" fill="#4A3020"/>
+<circle cx="278" cy="317" r="10" fill="#FFFFFF"/>
+<circle cx="382" cy="317" r="10" fill="#FFFFFF"/>
+<circle cx="298" cy="345" r="4.5" fill="#FFFFFF"/>
+<circle cx="402" cy="345" r="4.5" fill="#FFFFFF"/>
+<ellipse cx="226" cy="382" rx="28" ry="16" fill="#FF9873"/>
+<ellipse cx="454" cy="382" rx="28" ry="16" fill="#FF9873"/>
+<path d="M324 370 Q340 364 356 370 L340 380 Z" fill="#EF8C1B"/>
+<path d="M329 381 Q340 393 351 381 L340 380 Z" fill="#EF8C1B"/>
+<rect x="293" y="506" width="14" height="22" rx="6" fill="#EF8C1B"/>
+<rect x="373" y="506" width="14" height="22" rx="6" fill="#EF8C1B"/>
+<g fill="#EF8C1B">
+<ellipse cx="300" cy="534" rx="30" ry="11"/>
+<ellipse cx="380" cy="534" rx="30" ry="11"/>
+<path d="M276 538 L284 552 L292 538 Z"/>
+<path d="M295 540 L303 556 L311 540 Z"/>
+<path d="M313 538 L321 552 L329 538 Z"/>
+<path d="M356 538 L364 552 L372 538 Z"/>
+<path d="M375 540 L383 556 L391 540 Z"/>
+<path d="M393 538 L401 552 L409 538 Z"/>
+</g>
+</svg>

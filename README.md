@@ -11,7 +11,8 @@ MyRepository/
 │   ├── workbench/             # 工作平台（带三级权限的项目入口与管理台）
 │   ├── auth-server/           # 权限后端（Flask + SQLite + JWT）
 │   ├── pdf-tool/              # 运输单 PDF 汇总工具
-│   └── merge-files/           # 表格合并工具（多文件合成一个 Sheet）
+│   ├── merge-files/           # 表格合并工具（多文件合成一个 Sheet）
+│   └── box-optimizer/         # 郎酒装箱优化工具（24 方案比选）
 ├── .github/workflows/         # 自动部署脚本
 └── README.md                  # 本说明
 ```
@@ -25,6 +26,7 @@ MyRepository/
 | `projects/auth-server` | 权限后端 API | http://47.108.26.94:8080/api/health |
 | `projects/pdf-tool` | 运输单 PDF 汇总工具 | http://47.108.26.94:8080/pdf-tool/ |
 | `projects/merge-files` | 表格合并工具 | http://47.108.26.94:8080/merge-files/ |
+| `projects/box-optimizer` | 郎酒装箱优化工具 | http://47.108.26.94:8080/box-optimizer/ |
 
 ## 工作平台权限模型（三级）
 
