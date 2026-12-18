@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表格合并工具 · 钵钵鸡</title>
+<link rel="icon" type="image/svg+xml" href="chick-icon.svg">
+<style>
+  :root{--accent:#e8593f;--accent2:#f6a23c;--grad:linear-gradient(135deg,#e8593f 0%,#f6a23c 100%);--bg:#f7f8fc;--card:#fff;--ink:#1f2430;--muted:#6b7280;--line:#e8eaf0;--shadow:0 10px 30px rgba(31,36,48,.07)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{text-decoration:none;color:inherit}
+  button,input,select{font-family:inherit}
+  .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top .wrap{max-width:960px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:11px;overflow:hidden;flex:0 0 auto}
+  .logo img{width:100%;height:100%;display:block}
+  .top h1{font-size:17px;margin:0;font-weight:800}
+  .top h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .top .sp{flex:1}
+  .back{font-size:13px;color:var(--muted);padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:.2s}
+  .back:hover{color:var(--accent);border-color:var(--accent)}
+  .wrap{max-width:960px;margin:0 auto;padding:26px 22px 60px}
+  .intro{background:var(--grad);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:22px;box-shadow:0 12px 30px rgba(232,89,63,.22)}
+  .intro h2{font-size:21px;margin:0 0 6px}
+  .intro p{margin:0;opacity:.92;font-size:14px;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;box-shadow:var(--shadow);margin-bottom:20px}
+  .card h3{font-size:15px;margin:0 0 16px;display:flex;align-items:center;gap:9px}
+  .card h3::before{content:"";width:5px;height:17px;border-radius:3px;background:var(--grad)}
+  .step{font-size:12px;font-weight:800;color:#fff;background:var(--grad);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+  /* drop zone */
+  .drop{border:2px dashed #d8dbe4;border-radius:14px;padding:34px 20px;text-align:center;cursor:pointer;transition:.2s;background:#fafbfc}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#fff6f3}
+  .drop .ico{font-size:40px}
+  .drop .t{margin-top:8px;font-size:15px;font-weight:700}
+  .drop .s{margin-top:5px;font-size:12px;color:var(--muted)}
+  .drop input{display:none}
+
+  /* file list */
+  .flist{margin-top:16px;display:none}
+  .flist .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .flist .hd button{border:none;background:none;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer}
+  .fitem{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+  .fitem .idx{font-size:12px;font-weight:800;color:#fff;background:var(--grad);min-width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+  .fitem .meta{flex:1;min-width:0}
+  .fitem .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitem .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .fitem .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:#eef2ff;color:#5b6ee1;font-weight:700}
+  .fitem .badge.err{background:#fff0ed;color:#dc2626}
+  .fitem .mv{display:flex;flex-direction:column;gap:2px}
+  .fitem .mv button{width:22px;height:18px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;color:var(--muted);font-size:10px;line-height:1;padding:0}
+  .fitem .mv button:hover{border-color:var(--accent);color:var(--accent)}
+  .fitem .rm{border:none;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+  .fitem .rm:hover{color:#dc2626}
+
+  /* options grid */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .opt{display:flex;flex-direction:column;gap:7px}
+  .opt label{font-size:13px;font-weight:700;color:#374151}
+  .opt .hint{font-size:11px;color:var(--muted);font-weight:400}
+  .opt select,.opt input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+  .opt select:focus,.opt input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,89,63,.1)}
+  .checks{grid-column:1/-1;display:flex;gap:22px;flex-wrap:wrap;padding:4px 0}
+  .chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+  .chk input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+  .chk .d{font-size:11px;color:var(--muted);font-weight:400}
+
+  .actions{display:flex;gap:12px;align-items:center}
+  .btn{border:none;border-radius:11px;font-size:14px;font-weight:700;padding:12px 22px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(232,89,63,.28)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(232,89,63,.38)}
+  .btn-primary:disabled{background:#d8d8de;box-shadow:none;cursor:not-allowed;transform:none}
+  .btn-ghost{background:#f2f3f7;color:#555}
+  .btn-ghost:hover{background:#e9ebf0}
+
+  /* result */
+  .result{display:none}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .stat{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-align:center}
+  .stat b{display:block;font-size:26px;line-height:1.2;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .prev-wrap{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:340px;margin-bottom:18px}
+  table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+  th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:#fafbfc;position:sticky;top:0;font-weight:700;color:#374151;z-index:1}
+  tr:last-child td{border-bottom:none}
+  .dl-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line)}
+  .dl-row .opt{flex:1;min-width:180px}
+  .dl-row .btn{min-width:150px;justify-content:center}
+
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2430;color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#dc2626}
+  footer{text-align:center;padding:10px 0 26px;color:var(--muted);font-size:12px}
+  @media(max-width:640px){.opts{grid-template-columns:1fr}.intro h2{font-size:18px}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="logo"><img src="chick-icon.svg" alt="钵钵鸡"></div>
+    <h1>表格<span>合并</span>工具</h1>
+    <div class="sp"></div>
+    <a class="back" href="../workbench/">← 返回工作平台</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="intro">
+    <h2>多个表格，一键合成一个 Sheet</h2>
+    <p>系统导出常有行数上限，分了多个文件？把它们按相同格式首尾相接，合并到同一个工作表。支持 Excel（xlsx / xls / xlsm）与 CSV / TSV，数据全部在本地浏览器处理，不上传服务器。</p>
+  </div>
+
+  <!-- 第 1 步：选择文件 -->
+  <div class="card">
+    <h3><span class="step">1</span> 选择要合并的表格文件</h3>
+    <div class="drop" id="drop">
+      <div class="ico">📂</div>
+      <div class="t">点击选择，或把文件拖到这里</div>
+      <div class="s">可多选 · 支持 .xlsx / .xls / .xlsm / .csv / .tsv · 可调整合并顺序</div>
+      <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,.txt">
+    </div>
+    <div class="flist" id="flist">
+      <div class="hd"><span id="fileCount">共 0 个文件</span><button id="clearFiles">清空全部</button></div>
+      <div id="fitems"></div>
+    </div>
+  </div>
+
+  <!-- 第 2 步：合并设置 -->
+  <div class="card">
+    <h3><span class="step">2</span> 合并设置</h3>
+    <div class="opts">
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="hasHeader" checked> 首行是表头 <span class="d">各文件第一行作为列名</span></label>
+        <label class="chk"><input type="checkbox" id="skipSubHeader" checked> 跳过后续文件的表头 <span class="d">只保留一份表头</span></label>
+      </div>
+      <div class="opt">
+        <label>列对齐方式</label>
+        <select id="align">
+          <option value="name">按表头名称对齐（推荐，防列错位）</option>
+          <option value="pos">按列位置直接拼接</option>
+        </select>
+        <span class="hint">格式完全一致时两者结果相同；若列顺序可能变动，选按名称</span>
+      </div>
+      <div class="opt">
+        <label>CSV 编码</label>
+        <select id="encoding">
+          <option value="auto">自动识别（推荐）</option>
+          <option value="utf8">UTF-8</option>
+          <option value="gbk">GBK / GB2312</option>
+        </select>
+        <span class="hint">只对 CSV / TSV 生效；中文乱码时手动切换</span>
+      </div>
+      <div class="opt">
+        <label>每个文件读取的工作表</label>
+        <select id="sheetMode">
+          <option value="first">第一个工作表</option>
+          <option value="all">全部工作表（依次拼接）</option>
+        </select>
+      </div>
+      <div class="opt">
+        <label>输出格式</label>
+        <select id="outFormat">
+          <option value="xlsx">Excel（.xlsx）</option>
+          <option value="csv">CSV（.csv，UTF-8）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第 3 步：执行 -->
+  <div class="card">
+    <h3><span class="step">3</span> 执行合并</h3>
+    <div class="actions">
+      <button class="btn btn-primary" id="mergeBtn" disabled>⚡ 开始合并</button>
+      <span style="font-size:12px;color:var(--muted)" id="tip">先选择至少 1 个文件</span>
+    </div>
+
+    <div class="result" id="result">
+      <div class="stats">
+        <div class="stat"><b id="stFiles">0</b><span>合并文件</span></div>
+        <div class="stat"><b id="stRows">0</b><span>数据行数</span></div>
+        <div class="stat"><b id="stCols">0</b><span>列数</span></div>
+        <div class="stat"><b id="stSkip">0</b><span>去除重复表头</span></div>
+      </div>
+      <h3 style="font-size:14px;margin:0 0 10px">数据预览（前 12 行）</h3>
+      <div class="prev-wrap"><table id="preview"></table></div>
+      <div class="dl-row">
+        <div class="opt">
+          <label>输出文件名</label>
+          <input type="text" id="outName" value="合并结果">
+        </div>
+        <div class="opt" style="max-width:200px">
+          <label>工作表名（仅 Excel）</label>
+          <input type="text" id="sheetName" value="合并结果">
+        </div>
+        <button class="btn btn-primary" id="downloadBtn">⬇ 下载文件</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>钵钵鸡 · 表格合并工具 · 数据仅在本地处理</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="core.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var Core = window.TableMergeCore;
+  var files = [];          // { file, name, error, sheets, rows }
+  var lastAoa = null;      // 合并后的二维数组
+  var lastWb = null;
+  var toastT;
+  function toast(msg, err){
+    var t=$("toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+    clearTimeout(toastT); toastT=setTimeout(function(){ t.className="toast"; }, 2600);
+  }
+  function fmtSize(n){ return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB"; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
+
+  // ---------- 文件选择 ----------
+  function addFiles(fileList){
+    var arr = Array.prototype.slice.call(fileList);
+    var added = 0;
+    arr.forEach(function(f){
+      var ext = Core.extOf(f.name);
+      if (["xlsx","xls","xlsm","xlsb","csv","tsv","txt"].indexOf(ext) < 0){
+        toast("已跳过不支持的文件：" + f.name, true); return;
+      }
+      files.push({ file:f, name:f.name, error:null, sheets:0, rows:0 });
+      added++;
+    });
+    if (added) renderFiles();
+  }
+
+  $("fileInput").addEventListener("change", function(e){
+    addFiles(e.target.files); e.target.value="";
+  });
+
+  var drop=$("drop");
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop",function(e){ if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  drop.addEventListener("click",function(){ $("fileInput").click(); });
+
+  function renderFiles(){
+    var box=$("flist");
+    box.style.display = files.length ? "block" : "none";
+    $("fileCount").textContent = "共 " + files.length + " 个文件";
+    $("fitems").innerHTML = files.map(function(it,i){
+      var badge = it.error
+        ? '<span class="badge err">解析失败</span>'
+        : (it.sheets ? '<span class="badge">'+it.sheets+' 表 / '+it.rows+' 行</span>' : '<span class="badge">待合并</span>');
+      return '<div class="fitem">'+
+        '<span class="idx">'+(i+1)+'</span>'+
+        '<div class="meta"><div class="nm" title="'+esc(it.name)+'">'+esc(it.name)+'</div>'+
+        '<div class="sub">'+(it.error?esc(it.error):fmtSize(it.file.size))+'</div></div>'+
+        badge+
+        '<div class="mv"><button data-up="'+i+'" title="上移">▲</button><button data-down="'+i+'" title="下移">▼</button></div>'+
+        '<button class="rm" data-rm="'+i+'" title="移除">×</button>'+
+      '</div>';
+    }).join("");
+    var ready = files.length>0;
+    $("mergeBtn").disabled = !ready;
+    $("tip").textContent = ready ? "点击开始，数据在本地处理" : "先选择至少 1 个文件";
+    $("result").style.display = "none";
+  }
+
+  $("fitems").addEventListener("click",function(e){
+    var up=e.target.getAttribute("data-up"), dn=e.target.getAttribute("data-down"), rm=e.target.getAttribute("data-rm");
+    if(up!==null){ var i=+up; if(i>0){ var t=files[i-1];files[i-1]=files[i];files[i]=t;renderFiles(); } }
+    else if(dn!==null){ var j=+dn; if(j<files.length-1){ var t2=files[j+1];files[j+1]=files[j];files[j]=t2;renderFiles(); } }
+    else if(rm!==null){ files.splice(+rm,1);renderFiles(); }
+  });
+  $("clearFiles").addEventListener("click",function(){ files=[];renderFiles(); });
+
+  // 表头选项联动
+  $("hasHeader").addEventListener("change",function(){
+    $("skipSubHeader").disabled = !this.checked;
+    $("align").disabled = !this.checked;
+  });
+
+  // ---------- 合并 ----------
+  function readOne(item, opts){
+    return item.file.arrayBuffer().then(function(ab){
+      var parsed = Core.parseWorkbook(ab, { name:item.name, encoding:opts.encoding });
+      item.error=null;
+      var blocks=[];
+      var mode = $("sheetMode").value;
+      parsed.sheets.forEach(function(sh){
+        var use = mode==="all" || sh===parsed.sheets[0];
+        if(use) blocks.push({ aoa:sh.aoa, label:item.name+" / "+sh.name });
+      });
+      item.sheets = blocks.length;
+      // 粗算行数（含表头）
+      item.rows = blocks.reduce(function(s,b){ return s + Math.max(0,b.aoa.length - (opts.hasHeader?1:0)); },0);
+      return blocks;
+    }).catch(function(err){
+      item.error = (err && err.message) ? err.message.slice(0,40) : "读取失败";
+      item.sheets=0; item.rows=0;
+      return [];
+    });
+  }
+
+  function readAll(opts){
+    var chain = Promise.resolve([]);
+    files.forEach(function(item){
+      chain = chain.then(function(acc){
+        return readOne(item,opts).then(function(blocks){ return acc.concat(blocks); });
+      });
+    });
+    return chain;
+  }
+
+  $("mergeBtn").addEventListener("click",function(){
+    if(!files.length) return;
+    var btn=this; btn.disabled=true; btn.textContent="⏳ 处理中…";
+    var opts={
+      hasHeader:$("hasHeader").checked,
+      align:$("align").value,
+      encoding:$("encoding").value
+    };
+    readAll(opts).then(function(blocks){
+      renderFiles(); // 更新每个文件的行数徽标
+      if(!blocks.length){ toast("没有可合并的数据，请检查文件格式或编码",true); return; }
+      var merged = Core.mergeBlocks(blocks, opts);
+      lastAoa = merged.aoa;
+      if(!lastAoa.length){ toast("合并结果为空",true); return; }
+      lastWb = Core.buildWorkbook(lastAoa, $("sheetName").value.trim()||"合并结果");
+      showStats(merged.stats);
+      showPreview(lastAoa);
+      $("result").style.display="block";
+      $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+      toast("合并完成：共 "+merged.stats.rows+" 行数据");
+    }).catch(function(err){
+      toast("合并出错："+(err&&err.message?err.message:err),true);
+    }).finally(function(){
+      btn.disabled=false; btn.textContent="⚡ 开始合并";
+    });
+  });
+
+  function showStats(s){
+    $("stFiles").textContent=s.files;
+    $("stRows").textContent=s.rows.toLocaleString();
+    $("stCols").textContent=s.cols;
+    $("stSkip").textContent=s.skipped;
+  }
+  function showPreview(aoa){
+    var rows = aoa.slice(0,12);
+    if(!rows.length){ $("preview").innerHTML=""; return; }
+    var colCount = Math.max.apply(null, rows.map(function(r){return r.length;}));
+    var head = '<thead><tr>'+rows[0].map(function(_,i){
+      return '<th>'+(i+1)+'</th>';
+    }).join('')+'</tr></thead>';
+    var body = '<tbody>'+rows.map(function(r){
+      var cells=[];
+      for(var i=0;i<colCount;i++){
+        var v = r[i];
+        if(v instanceof Date) v = v.toLocaleString("zh-CN");
+        cells.push('<td>'+esc(v)+'</td>');
+      }
+      return '<tr>'+cells.join('')+'</tr>';
+    }).join('')+'</tbody>';
+    // 第一行用表头样式区分
+    $("preview").innerHTML = head+body;
+  }
+
+  // ---------- 下载 ----------
+  $("downloadBtn").addEventListener("click",function(){
+    if(!lastAoa){ toast("请先合并",true); return; }
+    var fmt = $("outFormat").value;
+    var name = ($("outName").value.trim()||"合并结果").replace(/[\\/:*?"<>|]/g,"_");
+    try{
+      if(fmt==="csv"){
+        var bytes = XLSX.write(lastWb, { bookType:"csv", type:"array" });
+        var blob = new Blob([new Uint8Array([0xEF,0xBB,0xBF]), bytes], {type:"text/csv;charset=utf-8"});
+        var url = URL.createObjectURL(blob);
+        var a=document.createElement("a"); a.href=url; a.download=name+".csv";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){URL.revokeObjectURL(url);},1500);
+      } else {
+        XLSX.writeFile(lastWb, name+".xlsx");
+      }
+      toast("已开始下载");
+    }catch(err){ toast("下载失败："+err.message,true); }
+  });
+
+  $("sheetName").addEventListener("input",function(){
+    if(lastAoa) lastWb = Core.buildWorkbook(lastAoa, this.value.trim()||"合并结果");
+  });
+})();
+</script>
+</body>
+</html>

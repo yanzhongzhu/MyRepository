@@ -9,7 +9,9 @@ MyRepository/
 ├── projects/                  # 所有项目都放在这里，每个项目一个子目录
 │   ├── profile/               # 个人主页（自我介绍页）
 │   ├── workbench/             # 工作平台（带三级权限的项目入口与管理台）
-│   └── auth-server/           # 权限后端（Flask + SQLite + JWT）
+│   ├── auth-server/           # 权限后端（Flask + SQLite + JWT）
+│   ├── pdf-tool/              # 运输单 PDF 汇总工具
+│   └── merge-files/           # 表格合并工具（多文件合成一个 Sheet）
 ├── .github/workflows/         # 自动部署脚本
 └── README.md                  # 本说明
 ```
@@ -21,6 +23,8 @@ MyRepository/
 | `projects/profile` | 个人主页 | http://47.108.26.94:8080/profile/ |
 | `projects/workbench` | 工作平台（需登录） | http://47.108.26.94:8080/workbench/ |
 | `projects/auth-server` | 权限后端 API | http://47.108.26.94:8080/api/health |
+| `projects/pdf-tool` | 运输单 PDF 汇总工具 | http://47.108.26.94:8080/pdf-tool/ |
+| `projects/merge-files` | 表格合并工具 | http://47.108.26.94:8080/merge-files/ |
 
 ## 工作平台权限模型（三级）
 
