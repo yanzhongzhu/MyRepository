@@ -12,7 +12,8 @@ MyRepository/
 │   ├── auth-server/           # 权限后端（Flask + SQLite + JWT）
 │   ├── pdf-tool/              # 运输单 PDF 汇总工具
 │   ├── merge-files/           # 表格合并工具（多文件合成一个 Sheet）
-│   └── box-optimizer/         # 郎酒装箱优化工具（24 方案比选）
+│   ├── box-optimizer/         # 郎酒装箱优化工具（24 方案比选）
+│   └── composite-entry/       # 复合材料录单工具（Word通知单→Excel）
 ├── .github/workflows/         # 自动部署脚本
 └── README.md                  # 本说明
 ```
@@ -27,6 +28,7 @@ MyRepository/
 | `projects/pdf-tool` | 运输单 PDF 汇总工具 | http://47.108.26.94:8080/pdf-tool/ |
 | `projects/merge-files` | 表格合并工具 | http://47.108.26.94:8080/merge-files/ |
 | `projects/box-optimizer` | 郎酒装箱优化工具 | http://47.108.26.94:8080/box-optimizer/ |
+| `projects/composite-entry` | 复合材料录单工具 | http://47.108.26.94:8080/composite-entry/ |
 
 ## 工作平台权限模型（三级）
 

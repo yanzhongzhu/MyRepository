@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复合材料录单 · 钵钵鸡</title>
+<link rel="icon" type="image/svg+xml" href="chick-icon.svg">
+<style>
+  :root{--accent:#e8593f;--accent2:#f6a23c;--grad:linear-gradient(135deg,#e8593f 0%,#f6a23c 100%);--bg:#f7f8fc;--card:#fff;--ink:#1f2430;--muted:#6b7280;--line:#e8eaf0;--green:#16a34a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{text-decoration:none;color:inherit}
+  button,input,select{font-family:inherit}
+  .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .top .wrap{max-width:1120px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:11px;overflow:hidden;flex:0 0 auto}
+  .logo img{width:100%;height:100%;display:block}
+  .top h1{font-size:17px;margin:0;font-weight:800}
+  .top h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .top .sp{flex:1}
+  .back{font-size:13px;color:var(--muted);padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:.2s}
+  .back:hover{color:var(--accent);border-color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 22px 60px}
+  .intro{background:var(--grad);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:22px;box-shadow:0 12px 30px rgba(232,89,63,.22)}
+  .intro h2{font-size:21px;margin:0 0 6px}
+  .intro p{margin:0;opacity:.92;font-size:14px;line-height:1.7}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 26px;box-shadow:0 10px 30px rgba(31,36,48,.07);margin-bottom:20px}
+  .card h3{font-size:15px;margin:0 0 16px;display:flex;align-items:center;gap:9px}
+  .card h3::before{content:"";width:5px;height:17px;border-radius:3px;background:var(--grad)}
+  .step{font-size:12px;font-weight:800;color:#fff;background:var(--grad);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+  .drop{border:2px dashed #d8dbe4;border-radius:14px;padding:34px 20px;text-align:center;cursor:pointer;transition:.2s;background:#fafbfc}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#fff6f3}
+  .drop .ico{font-size:40px}
+  .drop .t{margin-top:8px;font-size:15px;font-weight:700}
+  .drop .s{margin-top:5px;font-size:12px;color:var(--muted)}
+  .drop input{display:none}
+  .warn{margin-top:12px;background:#fff8e8;border:1px solid #ffe0a3;color:#8a5a00;border-radius:10px;padding:10px 13px;font-size:12px;line-height:1.6}
+
+  .flist{margin-top:16px;display:none}
+  .flist .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .flist .hd button{border:none;background:none;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer}
+  .fitem{display:flex;align-items:center;gap:11px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:#fff;font-size:13px}
+  .fitem .ic{font-size:18px}
+  .fitem .meta{flex:1;min-width:0}
+  .fitem .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitem .sub{font-size:11px;color:var(--muted)}
+  .fitem .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:#eef2ff;color:#5b6ee1;font-weight:700}
+  .fitem .badge.ok{background:#e9f9ef;color:var(--green)}
+  .fitem .badge.err{background:#fff0ed;color:#dc2626}
+  .fitem .rm{border:none;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:0 4px}
+  .fitem .rm:hover{color:#dc2626}
+
+  .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn{border:none;border-radius:11px;font-size:14px;font-weight:700;padding:12px 22px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(232,89,63,.28)}
+  .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(232,89,63,.38)}
+  .btn-primary:disabled{background:#d8d8de;box-shadow:none;cursor:not-allowed}
+  .btn-ghost{background:#f2f3f7;color:#555}
+  .btn-ghost:hover{background:#e9ebf0}
+  .hint{font-size:12px;color:var(--muted)}
+
+  .result{display:none}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .stat{flex:1;min-width:130px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:25px;color:var(--accent);line-height:1.2}
+  .stat span{font-size:12px;color:var(--muted)}
+  .tbl-wrap{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:420px;margin-bottom:18px}
+  table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+  th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:#fafbfc;position:sticky;top:0;font-weight:700;z-index:1}
+  tr:last-child td{border-bottom:none}
+  .dl-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--line)}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+  .field input{padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;min-width:240px}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,89,63,.1)}
+  footer{text-align:center;padding:10px 0 26px;color:var(--muted);font-size:12px}
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#1f2430;color:#fff;padding:12px 22px;border-radius:12px;font-size:14px;z-index:200;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#dc2626}
+  @media(max-width:640px){.intro h2{font-size:18px}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="logo"><img src="chick-icon.svg" alt="钵钵鸡"></div>
+    <h1>复合材料<span>录单</span></h1>
+    <div class="sp"></div>
+    <a class="back" href="../workbench/">← 返回工作平台</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="intro">
+    <h2>Word 通知单批量提取 → Excel 汇总</h2>
+    <p>把多份系统导出的发货签收单拖进来，自动提取客户名、通知单号、产品名称、规格、重量、库房、发货/到货日期等字段，汇总成一张 Excel 表。原始 .doc 直接识解析，无需另存为，数据全部在浏览器本地完成。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="step">1</span> 选择通知单文件</h3>
+    <div class="drop" id="drop">
+      <div class="ico">📄</div>
+      <div class="t">点击选择，或把文件拖到这里</div>
+      <div class="s">支持 .doc / .docx / .rtf / .ftr · 可多选 · 自动识别格式</div>
+      <input type="file" id="fileInput" multiple accept=".doc,.docx,.rtf,.ftr">
+    </div>
+    <div class="warn" style="background:#eefaf3;border-color:#bfe8ce;color:#166534">
+      ✅ 系统导出的 .doc 实为 RTF 文本，工具已支持<b>直接解析原始文件</b>，无需再用 Word 另存为 .docx。真正的 .docx 也能识别。
+    </div>
+    <div class="flist" id="flist">
+      <div class="hd"><span id="fileCount">共 0 个文件</span><button id="clearFiles">清空全部</button></div>
+      <div id="fitems"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span class="step">2</span> 提取并汇总</h3>
+    <div class="actions">
+      <button class="btn btn-primary" id="runBtn" disabled>⚡ 开始提取汇总</button>
+      <span class="hint" id="runTip">先选择至少一个 .docx 文件</span>
+    </div>
+    <div class="result" id="result">
+      <div class="stats">
+        <div class="stat"><b id="stFiles">0</b><span>处理文件</span></div>
+        <div class="stat"><b id="stRows">0</b><span>提取记录</span></div>
+        <div class="stat"><b id="stCols">0</b><span>输出列数</span></div>
+      </div>
+      <h3 style="font-size:14px;margin:0 0 10px">数据预览（前 15 行）</h3>
+      <div class="tbl-wrap"><table id="preview"></table></div>
+      <div class="dl-row">
+        <div class="field"><label>输出文件名</label><input type="text" id="outName" value="复合材料录单汇总"></div>
+        <button class="btn btn-primary" id="downloadBtn">⬇ 下载 Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>钵钵鸡 · 复合材料录单 · 数据仅在本地浏览器处理</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/mammoth.browser.min.js"></script>
+<script src="rtf.js"></script>
+<script src="extract.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var E = window.CompositeExtract;
+  var files = [];   // {file, name, tables, error, count}
+  var lastRecords = null;
+  var toastT;
+  function toast(msg, err){
+    var t=$("toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+    clearTimeout(toastT); toastT=setTimeout(function(){ t.className="toast"; },3000);
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
+
+  // ---------- 文件选择 ----------
+  function addFiles(list){
+    var arr=Array.prototype.slice.call(list), added=0;
+    arr.forEach(function(f){
+      var name=f.name.toLowerCase();
+      if(!/\.(doc|docx|rtf|ftr)$/.test(name)){ toast("不支持的文件："+f.name,true); return; }
+      files.push({file:f,name:f.name,tables:null,error:null,count:0});
+      added++;
+    });
+    if(added) renderFiles();
+  }
+  $("fileInput").addEventListener("change",function(e){ addFiles(e.target.files); e.target.value=""; });
+
+  var drop=$("drop");
+  ["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+  ["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+  drop.addEventListener("drop",function(e){ if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  drop.addEventListener("click",function(){ $("fileInput").click(); });
+
+  function renderFiles(){
+    $("flist").style.display=files.length?"block":"none";
+    $("fileCount").textContent="共 "+files.length+" 个文件";
+    $("fitems").innerHTML=files.map(function(it,i){
+      var badge=it.error?'<span class="badge err">'+esc(it.error)+'</span>'
+        :(it.count?'<span class="badge ok">'+it.count+' 条</span>':'<span class="badge">待提取</span>');
+      return '<div class="fitem"><span class="ic">📄</span>'+
+        '<div class="meta"><div class="nm" title="'+esc(it.name)+'">'+esc(it.name)+'</div>'+
+        '<div class="sub">'+(it.error?"":"选择后点击开始提取")+'</div></div>'+
+        badge+'<button class="rm" data-rm="'+i+'" title="移除">×</button></div>';
+    }).join("");
+    var ready=files.length>0;
+    $("runBtn").disabled=!ready;
+    $("runTip").textContent=ready?"点击开始，数据在本地处理":"先选择至少一个 .docx 文件";
+  }
+  $("fitems").addEventListener("click",function(e){
+    var rm=e.target.getAttribute("data-rm");
+    if(rm!==null){ files.splice(+rm,1); renderFiles(); }
+  });
+  $("clearFiles").addEventListener("click",function(){ files=[]; renderFiles(); });
+
+  // ---------- docx → 表格二维数组 ----------
+  function htmlToTables(html){
+    var doc=new DOMParser().parseFromString(html,"text/html");
+    var tables=doc.querySelectorAll("table");
+    var out=[];
+    tables.forEach(function(tbl){
+      var rows=[];
+      tbl.querySelectorAll("tr").forEach(function(tr){
+        var cells=[];
+        tr.querySelectorAll("td,th").forEach(function(td){
+          // 用 textContent，去掉多余空白，保留单元格内换行分隔
+          var txt=(td.textContent||"").replace(/\r/g,"").replace(/[ \t]+/g," ").trim();
+          cells.push(txt);
+        });
+        if(cells.length) rows.push(cells);
+      });
+      if(rows.length) out.push(rows);
+    });
+    return out;
+  }
+  function parseDocx(arrayBuffer){
+    return mammoth.convertToHtml({arrayBuffer:arrayBuffer}).then(function(result){
+      return htmlToTables(result.value);
+    });
+  }
+  function parseRtf(arrayBuffer){
+    var text=new TextDecoder("latin1").decode(arrayBuffer);
+    return Promise.resolve(RTF.rtfToTables(text));
+  }
+  function readDoc(item){
+    return new Promise(function(resolve){
+      var reader=new FileReader();
+      reader.onload=function(e){
+        var ab=e.target.result;
+        // 用文件头判断真实格式，而非扩展名
+        var head=new TextDecoder("latin1").decode(ab.slice(0,8));
+        var isRtf=/^\{\\rtf/i.test(head);
+        var isZip=ab.byteLength>=2 && new Uint8Array(ab)[0]===0x50 && new Uint8Array(ab)[1]===0x4b; // PK
+        var job=isRtf?parseRtf(ab):(isZip?parseDocx(ab):parseRtf(ab));
+        job.then(function(tables){
+          item.tables=tables;
+          item.error=null;
+          item.count=E.extractDocument(item.tables,item.name).length;
+          if(!item.count) item.error="未提取到数据";
+          resolve();
+        }).catch(function(err){
+          item.error="解析失败"; item.tables=null; item.count=0;
+          console.error("parse error",item.name,err);
+          resolve();
+        });
+      };
+      reader.onerror=function(){ item.error="读取失败"; resolve(); };
+      reader.readAsArrayBuffer(item.file);
+    });
+  }
+
+  $("runBtn").addEventListener("click",function(){
+    if(!files.length) return;
+    var btn=this; btn.disabled=true; btn.textContent="⏳ 解析中…";
+    var chain=Promise.resolve();
+    files.forEach(function(it){ chain=chain.then(function(){ return readDoc(it); }); });
+    chain.then(function(){
+      renderFiles();
+      var records=[];
+      files.forEach(function(it){
+        if(it.tables && it.tables.length){
+          records=records.concat(E.extractDocument(it.tables,it.name));
+        }
+      });
+      if(!records.length){ toast("没有提取到数据，请检查文件格式或表头",true); return; }
+      // 按 15 列规整
+      lastRecords=records.map(function(r){
+        var o={}; E.COLUMNS.forEach(function(c){ o[c]=r[c]!=null?r[c]:""; }); return o;
+      });
+      showStats();
+      showPreview();
+      $("result").style.display="block";
+      $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+      toast("提取完成：共 "+records.length+" 条记录");
+    }).catch(function(err){ toast("出错："+err.message,true); })
+      .finally(function(){ btn.disabled=false; btn.textContent="⚡ 开始提取汇总"; });
+  });
+
+  function showStats(){
+    var okFiles=files.filter(function(f){return f.count>0;}).length;
+    $("stFiles").textContent=okFiles;
+    $("stRows").textContent=lastRecords.length.toLocaleString();
+    $("stCols").textContent=E.COLUMNS.length;
+  }
+  function showPreview(){
+    var rows=lastRecords.slice(0,15);
+    var head='<thead><tr>'+E.COLUMNS.map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr></thead>';
+    var body='<tbody>'+rows.map(function(r){
+      return '<tr>'+E.COLUMNS.map(function(c){return '<td>'+esc(r[c])+'</td>';}).join('')+'</tr>';
+    }).join('')+'</tbody>';
+    $("preview").innerHTML=head+body;
+  }
+
+  $("downloadBtn").addEventListener("click",function(){
+    if(!lastRecords){ toast("请先提取数据",true); return; }
+    try{
+      var aoa=[E.COLUMNS];
+      lastRecords.forEach(function(r){ aoa.push(E.COLUMNS.map(function(c){return r[c];})); });
+      var wb=XLSX.utils.book_new();
+      var ws=XLSX.utils.aoa_to_sheet(aoa);
+      // 简单列宽
+      var widths=E.COLUMNS.map(function(c,i){
+        var max=String(c).length;
+        for(var r=0;r<Math.min(aoa.length,100);r++){ var v=aoa[r][i]; if(v!=null&&String(v).length>max) max=String(v).length; }
+        return {wch:Math.min(max+2,40)};
+      });
+      ws["!cols"]=widths;
+      XLSX.utils.book_append_sheet(wb,ws,"录单汇总");
+      var name=($("outName").value.trim()||"复合材料录单汇总").replace(/[\\/:*?"<>|]/g,"_");
+      XLSX.writeFile(wb,name+".xlsx");
+      toast("已下载 Excel");
+    }catch(err){ toast("导出失败："+err.message,true); }
+  });
+})();
+</script>
+</body>
+</html>
