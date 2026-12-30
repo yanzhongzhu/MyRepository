@@ -20,7 +20,7 @@ Flask + SQLite + JWT + bcrypt 实现的三级权限系统。
 - **分类可见性**：整个分类可设为隐藏（表 `category_settings`）。隐藏后该分类及其项目仅 owner 与被授权该分类（或直授项目）的用户可见。
 - **用户授权**（表 `project_grants`）：owner/admin 在「用户管理 → 项目权限」里给用户勾选可见的分类或整个分类下的项目。
   - 普通用户（user）**默认看不到任何项目**，只能看到被授权的内容。
-  - 管理员（admin）可见所有开放项目；隐藏项目/隐藏分类需被单独授权才可见。
+  - 管理员（admin）与普通用户一样默认看不到任何项目，只能看到被授权的内容；管理员只能对自己已获授权的项目/分类做隐藏/打开设置、编辑、删除，以及把自己拥有的权限分配给普通用户（不能打开未授权分类的隐藏，不能分配自己没有的项目/分类；自己新建的项目自动归属自己）。
   - 所有者（owner）始终全部可见，不能被授权、也无需授权。
   - 管理员不能改其他管理员的授权；授权范围只对普通用户开放给管理员。
 - 可见性在服务端 `/api/projects` 过滤，前端只展示过滤后的结果。
@@ -70,10 +70,10 @@ gunicorn --bind 127.0.0.1:5001 --workers 2 wsgi:app
 | POST | /api/users/\<id\>/status | owner/admin | 禁用/启用 |
 | DELETE | /api/users/\<id\> | owner/admin | 删除用户 |
 | POST | /api/users/\<id\>/reset-password | owner | 重置他人密码 |
-| GET/POST/PUT/DELETE | /api/projects | 见代码 | 项目 CRUD（读=登录且按可见性过滤，写=owner/admin）；支持 `?all=1` 给 owner/admin 授权页取全量 |
-| GET | /api/categories | owner/admin | 分类列表及隐藏状态 |
-| POST | /api/categories/visibility | owner/admin | 设置整个分类 开放/隐藏 |
-| GET/PUT | /api/users/\<id\>/grants | owner/admin | 查询/覆盖保存某用户的项目与分类授权（不能操作 owner 与其他 admin） |
+| GET/POST/PUT/DELETE | /api/projects | 见代码 | 项目 CRUD（读=登录且按授权过滤，写=owner/admin 且 admin 只能操作被授权项目） |
+| GET | /api/categories | owner/admin | 分类列表及隐藏状态（admin 只返回被授权的分类） |
+| POST | /api/categories/visibility | owner/admin | 设置整个分类 开放/隐藏（admin 只能设置被授权的分类） |
+| GET/PUT | /api/users/\<id\>/grants | owner/admin | 查询/覆盖保存某用户的项目与分类授权（不能操作 owner 与其他 admin；admin 只能分配自己拥有的权限，且不会清掉自己无权管辖的既有授权） |
 | GET | /api/audit | owner | 审计日志 |
 
 ## 安全说明

@@ -729,7 +729,7 @@
   // ---------- 用户管理 ----------
   $("userManageBtn").addEventListener("click",openUsers);
   function openUsers(){
-    $("userHint").textContent=isOwner()?"你是所有者，可新增用户、任命/撤销管理员，管理所有账号。你的账号受保护，任何人无法改动。":"你是管理员，可新增普通用户、管理普通用户与项目；所有者和其它管理员账号不可被你改动，也不能创建/任命管理员。";
+    $("userHint").textContent=isOwner()?"你是所有者，可新增用户、任命/撤销管理员，管理所有账号与所有项目权限。你的账号受保护，任何人无法改动。":"你是管理员，可新增普通用户并给普通用户分配项目权限；你只能看到并管理被授权给你的项目与分类，而且只能把你自己拥有的项目/分类权限分配给普通用户。";
     $("resetPwBox").style.display=isOwner()?"block":"none";
     $("cuRoleAdmin").style.display=isOwner()?"":"none";
     $("createUserBox").style.display="none";
@@ -848,17 +848,19 @@
           '<input type="checkbox" data-gp="'+esc(p.id)+'"'+(gsP[p.id]?" checked":"")+'>'+esc(p.name)+
           (p.hidden?' <span style="font-size:11px;color:#d97706">🔒 隐藏</span>':'')+'</label>';
       }).join("");
+      var canGrantCat=!!catMeta[c];
       return '<div style="padding:9px 0;border-bottom:1px solid var(--line)">'+
-        '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer">'+
-        '<input type="checkbox" data-gc="'+esc(c)+'"'+(gsC[c]?" checked":"")+'>整个分类：'+esc(c)+
-        (hid?' <span style="font-size:11px;color:#d97706">🔒 隐藏分类</span>':'')+'</label>'+rows+'</div>';
+        '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer'+(canGrantCat?"":";color:var(--muted)")+'">'+
+        '<input type="checkbox" data-gc="'+esc(c)+'"'+(gsC[c]?" checked":"")+(canGrantCat?"":" disabled")+'>整个分类：'+esc(c)+
+        (hid?' <span style="font-size:11px;color:#d97706">🔒 隐藏分类</span>':'')+
+        (canGrantCat?'':' <span style="font-size:11px;color:var(--muted)">（无该分类授权，仅可选单个项目）</span>')+'</label>'+rows+'</div>';
     }).join("");
   }
   $("grantSave").addEventListener("click",function(){
     if(!grantUid)return;
     var ps=[],cs=[];
-    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gp]:checked"),function(el){ps.push(el.dataset.gp)});
-    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gc]:checked"),function(el){cs.push(el.dataset.gc)});
+    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gp]:checked:not(:disabled)"),function(el){ps.push(el.dataset.gp)});
+    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gc]:checked:not(:disabled)"),function(el){cs.push(el.dataset.gc)});
     api("/api/users/"+grantUid+"/grants",{method:"PUT",body:{projects:ps,categories:cs}})
       .then(function(){hide("grantOverlay");toast("项目权限已保存")})
       .catch(function(err){toast(err.message)});

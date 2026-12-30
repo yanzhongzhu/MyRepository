@@ -492,6 +492,7 @@ def user_grants(uid):
     return gp, gc
 
 def can_see_project(user, pr, hcats, gp, gc):
+    """owner 全见；其余人（含 admin）一律按授权：直授项目 或（非隐藏项目且所属分类已授权）"""
     if user["role"] == "owner":
         return True
     cat = pr["cat"] or "未分类"
@@ -499,22 +500,21 @@ def can_see_project(user, pr, hcats, gp, gc):
         return pr["id"] in gp
     if cat in hcats:
         return (pr["id"] in gp) or (cat in gc)
-    if user["role"] == "admin":
-        return True
     return (pr["id"] in gp) or (cat in gc)
+
+def visible_projects(user):
+    rows = db().execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
+    if user["role"] == "owner":
+        return rows
+    hcats = hidden_cats()
+    gp, gc = user_grants(user["id"])
+    return [r for r in rows if can_see_project(user, r, hcats, gp, gc)]
 
 @app.get("/api/projects")
 @require_auth
 def list_projects():
-    u = g.current_user
-    rows = db().execute("SELECT * FROM projects ORDER BY updated_at DESC").fetchall()
-    # 管理端授权页需要看全量项目（含他人隐藏项目），仅对 owner/admin 的 all=1 生效
-    show_all = u["role"] == "owner" or (u["role"] == "admin" and request.args.get("all") == "1")
-    if not show_all:
-        hcats = hidden_cats()
-        gp, gc = user_grants(u["id"])
-        rows = [r for r in rows if can_see_project(u, r, hcats, gp, gc)]
-    return jsonify({"projects": [row_project(r) for r in rows]})
+    # owner 看全部；admin / user 一律只看授权给本人的项目
+    return jsonify({"projects": [row_project(r) for r in visible_projects(g.current_user)]})
 
 @app.post("/api/projects")
 @require_role("owner", "admin")
@@ -533,6 +533,10 @@ def create_project():
                   json.dumps(data.get("tags", []), ensure_ascii=False),
                   int(data.get("updated") or datetime.datetime.now().timestamp() * 1000),
                   g.current_user["id"], 1 if data.get("hidden") else 0))
+    # 管理员的可见范围只来自授权：自己新建的项目自动直授给本人，否则建完自己也看不见
+    if g.current_user["role"] == "admin":
+        db().execute("INSERT OR IGNORE INTO project_grants(user_id,kind,target,created_at) VALUES(?,?,?,?)",
+                     (g.current_user["id"], "project", pid, now_str()))
     db().commit()
     audit(g.current_user["username"], "create_project", name,
           "隐藏项目（仅授权可见）" if data.get("hidden") else "开放项目")
@@ -546,6 +550,9 @@ def update_project(pid):
     p = db().execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
     if not p:
         return jsonify({"error": "项目不存在"}), 404
+    actor = g.current_user
+    if actor["role"] != "owner" and p["id"] not in {r["id"] for r in visible_projects(actor)}:
+        return jsonify({"error": "只能设置已授权给你的项目"}), 403
     hidden = 1 if data.get("hidden", p["hidden"]) else 0
     db().execute("""UPDATE projects SET name=?,cat=?,description=?,icon=?,status=?,color=?,link=?,tags=?,updated_at=?,hidden=?
                     WHERE id=?""",
@@ -555,9 +562,13 @@ def update_project(pid):
                   str(data.get("color", p["color"])), str(data.get("link", p["link"])),
                   json.dumps(data.get("tags", json.loads(p["tags"] or "[]")), ensure_ascii=False),
                   int(data.get("updated") or datetime.datetime.now().timestamp() * 1000), hidden, pid))
+    # 管理员把项目设为隐藏后，分类授权不再覆盖它；自动直授给该管理员，避免本人也看不到
+    if hidden and actor["role"] == "admin":
+        db().execute("INSERT OR IGNORE INTO project_grants(user_id,kind,target,created_at) VALUES(?,?,?,?)",
+                     (actor["id"], "project", pid, now_str()))
     db().commit()
     prune_categories()
-    audit(g.current_user["username"], "update_project", data.get("name", p["name"]),
+    audit(actor["username"], "update_project", data.get("name", p["name"]),
           f"可见性：{'隐藏' if hidden else '开放'}")
     return jsonify({"ok": True})
 
@@ -567,6 +578,9 @@ def delete_project(pid):
     p = db().execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
     if not p:
         return jsonify({"error": "项目不存在"}), 404
+    actor = g.current_user
+    if actor["role"] != "owner" and p["id"] not in {r["id"] for r in visible_projects(actor)}:
+        return jsonify({"error": "只能删除已授权给你的项目"}), 403
     db().execute("DELETE FROM projects WHERE id=?", (pid,))
     db().execute("DELETE FROM project_grants WHERE kind='project' AND target=?", (pid,))
     db().commit()
@@ -584,9 +598,13 @@ def prune_categories():
 @app.get("/api/categories")
 @require_role("owner", "admin")
 def list_categories():
+    u = g.current_user
     rows = db().execute("SELECT cat, COUNT(*) AS n FROM projects GROUP BY cat").fetchall()
-    hc = hidden_cats()
-    out = [{"name": r["cat"] or "未分类", "count": r["n"], "hidden": (r["cat"] or "未分类") in hc} for r in rows]
+    out = [{"name": r["cat"] or "未分类", "count": r["n"], "hidden": (r["cat"] or "未分类") in hidden_cats()} for r in rows]
+    if u["role"] != "owner":
+        # 管理员只能看到/管理被授权给他的分类
+        _, gc = user_grants(u["id"])
+        out = [x for x in out if x["name"] in gc]
     out.sort(key=lambda x: x["name"])
     return jsonify({"categories": out})
 
@@ -598,6 +616,11 @@ def set_category_visibility():
     hidden = 1 if data.get("hidden") else 0
     if not cat:
         return jsonify({"error": "分类名不能为空"}), 400
+    actor = g.current_user
+    if actor["role"] != "owner":
+        _, gc = user_grants(actor["id"])
+        if cat not in gc:
+            return jsonify({"error": "只能设置已授权给你的分类"}), 403
     exists = db().execute("SELECT 1 FROM projects WHERE COALESCE(NULLIF(cat,''),'未分类')=?", (cat,)).fetchone()
     if not exists:
         return jsonify({"error": "分类不存在"}), 404
@@ -645,6 +668,23 @@ def set_grants(uid):
     valid_c = {r["cat"] or "未分类" for r in db().execute("SELECT DISTINCT cat FROM projects").fetchall()}
     gps = sorted({str(x) for x in raw_p if str(x) in valid_p})
     gcs = sorted({str(x) for x in raw_c if str(x) in valid_c})
+    # 管理员只能把自己拥有的权限授出去：分类必须本人已获授权；项目必须是本人当前可见的项目
+    keep_p, keep_c = set(), set()
+    if actor["role"] != "owner":
+        _, agc = user_grants(actor["id"])
+        bad_c = [c for c in gcs if c not in agc]
+        if bad_c:
+            return jsonify({"error": "只能分配已授权给你的分类：" + "、".join(bad_c)}), 403
+        vis = {r["id"] for r in visible_projects(actor)}
+        bad_p = [p for p in gps if p not in vis]
+        if bad_p:
+            return jsonify({"error": "只能分配已授权给你的项目"}), 403
+        # 管理员无权管辖的既有授权（本人看不到的项目/未获授权的分类）原样保留，不因本次保存被清掉
+        egp, egc = user_grants(uid)
+        keep_p = {p for p in egp if p not in vis}
+        keep_c = {c for c in egc if c not in agc}
+    gps = sorted(set(gps) | keep_p)
+    gcs = sorted(set(gcs) | keep_c)
     db().execute("DELETE FROM project_grants WHERE user_id=?", (uid,))
     ts = now_str()
     db().executemany("INSERT INTO project_grants(user_id,kind,target,created_at) VALUES(?,?,?,?)",
