@@ -252,6 +252,9 @@
     <div class="tool-row">
       <h2>项目一览</h2>
       <div class="tool-actions">
+        <button class="btn btn-ghost hidden" id="catPermBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm0 2.2 6 2.2V11c0 3.9-2.6 7.6-6 8.9-3.4-1.3-6-5-6-8.9V6.4l6-2.2z"/></svg>分类可见性
+        </button>
         <button class="btn btn-ghost hidden" id="userManageBtn">
           <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>用户管理
         </button>
@@ -302,6 +305,10 @@
           <div class="field"><label>访问链接</label><input id="fLink" placeholder="https://… 或 index.html（选填）"></div>
           <div class="field"><label>标签（逗号分隔）</label><input id="fTags" placeholder="SQL, Power BI, 数据中台"></div>
         </div>
+        <div class="field"><label>可见性</label><select id="fHidden">
+          <option value="0">开放（被授权的用户可见）</option>
+          <option value="1">隐藏（仅你与被直接授权的用户可见）</option>
+        </select></div>
       </div>
       <div class="mfoot">
         <button type="button" class="btn btn-ghost" data-close="editOverlay">取消</button>
@@ -344,7 +351,7 @@
         </div>
       </div>
       <table class="utable">
-        <thead><tr><th>用户名</th><th>账号（手机号）</th><th>角色</th><th>状态</th><th>操作</th></tr></thead>
+        <thead><tr><th>用户名</th><th>账号（手机号）</th><th>角色</th><th>项目权限</th><th>状态</th><th>操作</th></tr></thead>
         <tbody id="userRows"></tbody>
       </table>
       <div id="resetPwBox" style="margin-top:20px;border-top:1px solid var(--line);padding-top:18px;display:none">
@@ -405,6 +412,43 @@
     <div class="mfoot" style="justify-content:center;padding-top:10px">
       <button class="btn btn-ghost" data-close="delOverlay">再想想</button>
       <button class="btn btn-primary" id="delConfirm" style="background:#dc2626;box-shadow:none">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分类可见性弹窗 -->
+<div class="overlay" id="catOverlay">
+  <div class="modal" style="max-width:540px">
+    <div class="mhead"><h3>分类可见性</h3>
+      <button class="icon-btn" data-close="catOverlay" style="border:none">
+        <svg viewBox="0 0 24 24"><path d="m19 6.4-1.4-1.4L12 11.6 6.4 6 5 7.4 10.6 13 5 18.6 6.4 20 12 14.4 17.6 20 19 18.6 13.4 13 19 6.4z"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.7">分类设为隐藏后，该分类及其中项目仅你可见，除非某用户被单独授权该分类或项目。</p>
+      <div id="catRows" style="max-height:50vh;overflow:auto"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-primary" data-close="catOverlay">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 项目权限（用户授权）弹窗 -->
+<div class="overlay" id="grantOverlay">
+  <div class="modal wide">
+    <div class="mhead"><h3>项目权限 · <span id="grantFor"></span></h3>
+      <button class="icon-btn" data-close="grantOverlay" style="border:none">
+        <svg viewBox="0 0 24 24"><path d="m19 6.4-1.4-1.4L12 11.6 6.4 6 5 7.4 10.6 13 5 18.6 6.4 20 12 14.4 17.6 20 19 18.6 13.4 13 19 6.4z"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <p style="font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.7">普通用户默认看不到任何项目，只显示这里勾选的内容。<b>整个分类</b> = 该分类下所有未隐藏的项目；🔒 隐藏的项目必须单独勾选才能看见。</p>
+      <div id="grantList" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 16px"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-ghost" data-close="grantOverlay">取消</button>
+      <button class="btn btn-primary" id="grantSave">保存权限</button>
     </div>
   </div>
 </div>
@@ -573,6 +617,7 @@
       $("hiText").textContent=(currentUser.role==="owner"?"👋 欢迎回来，主人":"👋 你好，"+currentUser.username);
       // 按角色显示功能
       $("addBtn").classList.toggle("hidden",!canManage());
+      $("catPermBtn").classList.toggle("hidden",!canManage());
       $("userManageBtn").classList.toggle("hidden",!canManage());
       return loadProjects();
     }).catch(function(err){
@@ -616,7 +661,7 @@
     $("stActive").textContent=projects.filter(function(p){return p.status==="active"}).length;
     $("stCat").textContent=Object.keys(cats()).length;
     if(!arr.length){
-      g.innerHTML='<div class="empty"><div class="em">'+(projects.length?"🔍":"📭")+'</div><h3>'+(projects.length?"没有匹配的项目":"还没有项目")+'</h3><p>'+(projects.length?"换个关键词或分类试试～":(canManage()?"点「添加项目」，把第一个项目挂上来吧！":"还没有项目，请联系管理员添加。"))+'</p></div>';
+      g.innerHTML='<div class="empty"><div class="em">'+(projects.length?"🔍":"📭")+'</div><h3>'+(projects.length?"没有匹配的项目":"还没有项目")+'</h3><p>'+(projects.length?"换个关键词或分类试试～":(canManage()?"点「添加项目」，把第一个项目挂上来吧！":"还没有给你开放的项目，请联系管理员授权。"))+'</p></div>';
       return;
     }
     g.innerHTML=arr.map(function(p){
@@ -626,7 +671,7 @@
       var manageBtns=canManage()?('<button class="mini" data-edit="'+p.id+'" title="编辑"><svg viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L18 9.8 14.2 6 3 17.2zM20.7 7.1a1 1 0 0 0 0-1.4l-2.4-2.4a1 1 0 0 0-1.4 0l-1.8 1.8L18.9 8.9l1.8-1.8z"/></svg></button><button class="mini del" data-del="'+p.id+'" title="删除"><svg viewBox="0 0 24 24"><path d="M6 7h12v13H6V7zm3-4h6l1 2h4v2H4V5h4l1-2z"/></svg></button>'):'';
       return '<div class="proj"><div class="top" style="background:'+c.bar+'"></div>'+
         '<div class="body"><div class="head"><div class="picon" style="--iconbg:'+c.bg+'">'+esc(p.icon||"🚀")+'</div>'+
-          '<div class="htext"><div class="pname">'+esc(p.name)+'</div><div class="cat">'+esc(p.cat||"未分类")+'</div></div>'+
+          '<div class="htext"><div class="pname">'+esc(p.name)+'</div><div class="cat">'+esc(p.cat||"未分类")+(p.hidden?' · 🔒 隐藏':'')+'</div></div>'+
           '<span class="badge '+(STATUS[p.status]?p.status:"active")+'">'+(STATUS[p.status]||"进行中")+'</span></div>'+
           '<div class="pdesc">'+esc(p.desc||"暂无描述")+'</div><div class="ptags">'+tags+'</div></div>'+
         '<div class="foot">'+link+'<div class="grow"></div>'+manageBtns+'</div></div>';
@@ -646,6 +691,7 @@
     $("fStatus").value=p?(STATUS[p.status]?p.status:"active"):"active";
     $("fColor").value=p&&COLORS[p.color]?p.color:"orange";
     $("fLink").value=p?(p.link||""):"";$("fTags").value=p?(p.tags||[]).join(", "):"";
+    $("fHidden").value=p&&p.hidden?"1":"0";
     markIcon();show("editOverlay");
   }
   function show(id){$(id).classList.add("show")}
@@ -658,6 +704,7 @@
     var data={name:name,cat:$("fCat").value.trim()||"未分类",desc:$("fDesc").value.trim(),
       icon:$("fIcon").value.trim()||"🚀",status:$("fStatus").value,color:$("fColor").value,
       link:$("fLink").value.trim(),
+      hidden:$("fHidden").value==="1",
       tags:$("fTags").value.split(/[,，]/).map(function(s){return s.trim()}).filter(Boolean),
       updated:Date.now()};
     var id=$("fId").value;
@@ -720,7 +767,10 @@
         '<span class="action-link" data-toggle="'+u.id+'" data-disabled="'+(u.disabled?1:0)+'">'+(u.disabled?"启用":"禁用")+'</span>'+
         (isOwner()?'<span class="action-link" data-reset="'+esc(u.username)+'">改密码</span>':'')+
         '<span class="action-link danger" data-deluser="'+u.id+'">删除</span>';
-      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.account||"—")+'</td><td>'+roleCell+'</td><td>'+(u.disabled?'<span style="color:#d97706">待启用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
+      var grantCell=(u.role==="owner")?'<span style="color:#9ca3af;font-size:12px">全部可见</span>':
+        (currentUser.role==="admin"&&u.role==="admin")?'<span style="color:#9ca3af;font-size:12px">受保护</span>':
+        '<span class="action-link" data-grants="'+u.id+'" data-gname="'+esc(u.username)+'">设置</span>';
+      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.account||"—")+'</td><td>'+roleCell+'</td><td>'+grantCell+'</td><td>'+(u.disabled?'<span style="color:#d97706">待启用</span>':'<span style="color:#1a9d5a">正常</span>')+'</td><td>'+actions+'</td></tr>';
     }).join("");
   }
   $("userRows").addEventListener("change",function(e){
@@ -730,6 +780,8 @@
       .then(function(d){renderUsers(d.users)}).catch(function(err){toast(err.message);openUsers()});
   });
   $("userRows").addEventListener("click",function(e){
+    var g=e.target.closest("[data-grants]");
+    if(g){openGrants(g.dataset.grants,g.dataset.gname);return}
     var t=e.target.closest("[data-toggle],[data-reset],[data-deluser]");if(!t)return;
     if(t.dataset.toggle){
       api("/api/users/"+t.dataset.toggle+"/status",{method:"POST",body:{disabled:t.dataset.disabled!=="1"}})
@@ -749,12 +801,75 @@
     }
   });
 
+  // ---------- 分类可见性 ----------
+  $("catPermBtn").addEventListener("click",openCats);
+  function openCats(){
+    api("/api/categories").then(function(d){renderCats(d.categories);show("catOverlay")}).catch(function(err){toast(err.message)});
+  }
+  function renderCats(list){
+    if(!list.length){$("catRows").innerHTML='<p style="color:var(--muted);font-size:13px">还没有任何分类</p>';return}
+    $("catRows").innerHTML=list.map(function(c){
+      return '<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)">'+
+        '<div style="flex:1"><b>'+esc(c.name)+'</b> <span style="color:var(--muted);font-size:12px">'+c.count+' 个项目</span></div>'+
+        '<span style="font-size:12px;color:'+(c.hidden?"#d97706":"#1a9d5a")+'">'+(c.hidden?"🔒 已隐藏":"开放")+'</span>'+
+        '<button class="btn btn-ghost" style="padding:5px 12px;font-size:12px" data-cattoggle="'+esc(c.name)+'" data-hidden="'+(c.hidden?1:0)+'">'+(c.hidden?"设为开放":"设为隐藏")+'</button></div>';
+    }).join("");
+  }
+  $("catRows").addEventListener("click",function(e){
+    var b=e.target.closest("[data-cattoggle]");if(!b)return;
+    api("/api/categories/visibility",{method:"POST",body:{cat:b.dataset.cattoggle,hidden:b.dataset.hidden!=="1"}})
+      .then(function(){return api("/api/categories")})
+      .then(function(d){renderCats(d.categories);toast("分类可见性已更新");return loadProjects()})
+      .catch(function(err){toast(err.message)});
+  });
+
+  // ---------- 用户项目授权 ----------
+  var grantUid=null;
+  function openGrants(u,gname){
+    grantUid=u;$("grantFor").textContent=gname;
+    Promise.all([api("/api/projects?all=1"),api("/api/categories"),api("/api/users/"+u+"/grants")]).then(function(res){
+      renderGrants(res[0].projects,res[1].categories,res[2]);
+      show("grantOverlay");
+    }).catch(function(err){toast(err.message)});
+  }
+  function renderGrants(plist,clist,g){
+    var gsP={},gsC={};
+    (g.projects||[]).forEach(function(x){gsP[x]=1});
+    (g.categories||[]).forEach(function(x){gsC[x]=1});
+    var byCat={},catMeta={};
+    plist.forEach(function(p){var c=p.cat||"未分类";(byCat[c]=byCat[c]||[]).push(p)});
+    clist.forEach(function(c){catMeta[c.name]=c});
+    var names=Object.keys(byCat).sort();
+    if(!names.length){$("grantList").innerHTML='<p style="color:var(--muted);font-size:13px;padding:10px 0">还没有任何项目</p>';return}
+    $("grantList").innerHTML=names.map(function(c){
+      var hid=catMeta[c]&&catMeta[c].hidden;
+      var rows=byCat[c].slice().sort(function(a,b){return (a.name||"").localeCompare(b.name||"","zh")}).map(function(p){
+        return '<label style="display:flex;align-items:center;gap:8px;padding:5px 0 5px 24px;font-size:13px;cursor:pointer">'+
+          '<input type="checkbox" data-gp="'+esc(p.id)+'"'+(gsP[p.id]?" checked":"")+'>'+esc(p.name)+
+          (p.hidden?' <span style="font-size:11px;color:#d97706">🔒 隐藏</span>':'')+'</label>';
+      }).join("");
+      return '<div style="padding:9px 0;border-bottom:1px solid var(--line)">'+
+        '<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer">'+
+        '<input type="checkbox" data-gc="'+esc(c)+'"'+(gsC[c]?" checked":"")+'>整个分类：'+esc(c)+
+        (hid?' <span style="font-size:11px;color:#d97706">🔒 隐藏分类</span>':'')+'</label>'+rows+'</div>';
+    }).join("");
+  }
+  $("grantSave").addEventListener("click",function(){
+    if(!grantUid)return;
+    var ps=[],cs=[];
+    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gp]:checked"),function(el){ps.push(el.dataset.gp)});
+    Array.prototype.forEach.call($("grantList").querySelectorAll("[data-gc]:checked"),function(el){cs.push(el.dataset.gc)});
+    api("/api/users/"+grantUid+"/grants",{method:"PUT",body:{projects:ps,categories:cs}})
+      .then(function(){hide("grantOverlay");toast("项目权限已保存")})
+      .catch(function(err){toast(err.message)});
+  });
+
   // ---------- 关闭弹窗 ----------
   document.addEventListener("click",function(e){
     var c=e.target.closest("[data-close]");if(c)hide(c.dataset.close);
     if(e.target.classList.contains("overlay"))hide(e.target.id);
   });
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"){hide("editOverlay");hide("delOverlay");hide("userOverlay");hide("profileOverlay");hide("passwordOverlay");$("userMenu").classList.remove("show")}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){hide("editOverlay");hide("delOverlay");hide("userOverlay");hide("profileOverlay");hide("passwordOverlay");hide("catOverlay");hide("grantOverlay");$("userMenu").classList.remove("show")}});
 
   $("year").textContent=new Date().getFullYear();
 
